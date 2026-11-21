@@ -1,3 +1,5 @@
+import { productHome } from "../productRuntime.js";
+import { productEnv } from "../productRuntime.js";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -9,13 +11,7 @@ export interface GlobalHookSettings {
   updatedAt?: string;
 }
 
-export function globalHookHome(): string {
-  const custom = process.env.CODEXPRO_HOME?.trim();
-  if (!custom) return path.join(os.homedir(), ".codexpro");
-  if (custom === "~") return os.homedir();
-  if (custom.startsWith("~/") || custom.startsWith("~\\")) return path.join(os.homedir(), custom.slice(2));
-  return path.resolve(custom);
-}
+export function globalHookHome(): string { return productHome(); }
 
 export function globalHookSettingsPath(homeDir = globalHookHome()): string {
   return path.join(homeDir, "hooks", "settings.json");

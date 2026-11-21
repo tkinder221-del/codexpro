@@ -1,3 +1,4 @@
+import { isDawidRuntime } from "./productRuntime.js";
 import fs from "node:fs/promises";
 import path from "node:path";
 import type { Workspace } from "./guard.js";
@@ -10,7 +11,7 @@ function validate(text: string, max: number): string {
   if (!value || value.length>max || /[\r\n\0]/.test(value) || SECRET.test(value)) throw new Error("Invalid text or possible credential");
   return value;
 }
-function historyFile(root:string){return path.join(root,".codexpro","integration-usage.jsonl");}
+function historyFile(root:string){return path.join(root,isDawidRuntime()?".dawid":".codexpro","integration-usage.jsonl");}
 async function history(root:string){
   try {
     const file=historyFile(root), st=await fs.lstat(file);

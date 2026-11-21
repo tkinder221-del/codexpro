@@ -1,3 +1,5 @@
+import { isDawidRuntime } from "./productRuntime.js";
+import { productEnv } from "./productRuntime.js";
 import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
@@ -214,7 +216,7 @@ function descriptorOptionsForConfig(config: CodexProConfig, name: string, option
 }
 
 function toolCallLoggingEnabled(): boolean {
-  return process.env.CODEXPRO_LOG_TOOL_CALLS === "1" || process.env.CODEXPRO_LOG_REQUESTS === "1";
+  return productEnv("LOG_TOOL_CALLS") === "1" || productEnv("LOG_REQUESTS") === "1";
 }
 
 function logToolCall(name: string, status: "ok" | "error", started: number): void {
@@ -2762,7 +2764,7 @@ export function createCodexProServer(
     inputSchema: { workspace_id: z.string().optional(), task: z.string().min(1).max(300), integrations: z.array(z.string()).min(1).max(12), outcome: z.enum(["success","partial","failure"]) }
   }, async args => {
     const workspace = workspaces.getWorkspace(args.workspace_id);
-    assertWriteToolAllowed(configForWorkspace(workspace), ".codexpro/integration-usage.jsonl");
+    assertWriteToolAllowed(configForWorkspace(workspace), (isDawidRuntime() ? ".dawid/integration-usage.jsonl" : ".codexpro/integration-usage.jsonl"));
     const result = await integrationRecord(configForWorkspace(workspace), workspace, args.task, args.integrations, args.outcome);
     return textResult(JSON.stringify(result), { workspace_id: workspace.id, ...result });
   });
@@ -2795,7 +2797,7 @@ export function createCodexProServer(
     inputSchema: { workspace_id: z.string().optional(), task: z.string().min(1).max(300), skill: z.string(), outcome: z.enum(["success","failure","partial"]) }
   }, async args => {
     const workspace = workspaces.getWorkspace(args.workspace_id);
-    assertWriteToolAllowed(configForWorkspace(workspace), ".codexpro/skill-usage.jsonl");
+    assertWriteToolAllowed(configForWorkspace(workspace), (isDawidRuntime() ? ".dawid/skill-usage.jsonl" : ".codexpro/skill-usage.jsonl"));
     const result = await recordSkill(workspace, args.task, args.skill, args.outcome);
     return textResult(JSON.stringify(result), { workspace_id: workspace.id, ...result });
   });

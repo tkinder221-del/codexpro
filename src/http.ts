@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+import { productEnv } from "./productRuntime.js";
 import { randomUUID } from "node:crypto";
 import { timingSafeEqual } from "node:crypto";
 import path from "node:path";
@@ -165,10 +165,10 @@ function oneOf<T extends readonly string[]>(value: unknown, values: T, fallback:
 }
 
 function runtimeTunnelFallback(): TunnelMode {
-  if (process.env.CODEXPRO_TUNNEL && TUNNELS.includes(process.env.CODEXPRO_TUNNEL as TunnelMode)) {
-    return process.env.CODEXPRO_TUNNEL as TunnelMode;
+  if (productEnv("TUNNEL") && TUNNELS.includes(productEnv("TUNNEL") as TunnelMode)) {
+    return productEnv("TUNNEL") as TunnelMode;
   }
-  return process.env.CODEXPRO_TUNNEL_MODE === "0" ? "none" : "openai";
+  return productEnv("TUNNEL_MODE") === "0" ? "none" : "openai";
 }
 
 function normalizePublicHostname(value: string | undefined): string {
@@ -209,11 +209,11 @@ function normalizeProfilePath(root: string, value: string | undefined): string {
 function profileValues(config: CodexProConfig, profile = readWorkspaceProfile(config.defaultRoot)): ProfileFormValues {
   const hostname =
     profile.hostname ??
-    process.env.CODEXPRO_PUBLIC_HOSTNAME ??
-    process.env.CODEXPRO_HOSTNAME ??
+    productEnv("PUBLIC_HOSTNAME") ??
+    productEnv("HOSTNAME") ??
     process.env.NGROK_DOMAIN ??
     "";
-  const mode = oneOf(profile.mode ?? process.env.CODEXPRO_MODE, MODES, "agent");
+  const mode = oneOf(profile.mode ?? productEnv("MODE"), MODES, "agent");
   const write = effectiveWriteMode(mode, oneOf(profile.write ?? config.writeMode, WRITE_MODES, config.writeMode));
   return {
     port: String(profile.port ?? config.port),
@@ -335,8 +335,8 @@ function profileForm(config: CodexProConfig): string {
     : `data-copy-kind="server-url" data-copy-base="${escapeHtml(redactSensitiveText(savedEndpoint))}"`;
   const ngrokHostname = process.env.NGROK_DOMAIN ?? (values.tunnel === "ngrok" ? values.hostname : profile.ngrokFallbackHostname ?? "");
   const cloudflareHostname =
-    process.env.CODEXPRO_PUBLIC_HOSTNAME ??
-    process.env.CODEXPRO_HOSTNAME ??
+    productEnv("PUBLIC_HOSTNAME") ??
+    productEnv("HOSTNAME") ??
     (values.tunnel === "cloudflare-named" ? values.hostname : "");
   const currentUrlBlock = runtimeUrl
     ? `<div class="current-url">
@@ -1869,7 +1869,7 @@ async function main(): Promise<void> {
   const app = express();
   const telemetry = new TelemetryRegistry({ maxEvents: 128 });
   let latestRegisteredTools: string[] = [];
-  const logRequests = process.env.CODEXPRO_LOG_REQUESTS === "1";
+  const logRequests = productEnv("LOG_REQUESTS") === "1";
   const authFailureWindow = new Map<string, { count: number; resetAt: number }>();
   const authFailureLimit = 10;
 

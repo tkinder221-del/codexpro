@@ -1,3 +1,4 @@
+import { isDawidRuntime } from "../productRuntime.js";
 import fs from "node:fs";
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import path from "node:path";
@@ -73,7 +74,9 @@ export function signalJobProcessTree(pid: number): boolean {
   }
 }function workerEnv(nonce: string): NodeJS.ProcessEnv {
   const allow = new Set(["PATH", "Path", "SystemRoot", "WINDIR", "ComSpec", "PATHEXT", "TEMP", "TMP", "HOME", "USERPROFILE", "LOCALAPPDATA", "APPDATA", "ProgramFiles", "ProgramFiles(x86)", "ProgramW6432"]);
-  const env: NodeJS.ProcessEnv = { NO_COLOR: "1", CODEXPRO_JOB_WORKER_NONCE: nonce };
+  const env: NodeJS.ProcessEnv = { NO_COLOR: "1" };
+  env[isDawidRuntime() ? "DAWID_JOB_WORKER_NONCE" : "CODEXPRO_JOB_WORKER_NONCE"] = nonce;
+  if (isDawidRuntime()) env.DAWID_PRODUCT = "1";
   for (const [key, value] of Object.entries(process.env)) if (value !== undefined && allow.has(key)) env[key] = value;
   return env;
 }

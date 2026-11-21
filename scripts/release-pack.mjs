@@ -44,7 +44,7 @@ try {
     fail(`Unexpected tarball filename: ${tarball.filename ?? "(missing)"}.`);
   }
   const packedFiles = (tarball.files ?? []).map((entry) => String(entry.path ?? "").replaceAll("\\", "/"));
-  const requiredRuntimeFiles = ["dist/stdio.js", "dist/http.js", "scripts/dawid.mjs", "scripts/dawid-env.mjs", "scripts/dawid-mcp.mjs", "scripts/dawid-mcp-http.mjs", "README.md", "LICENSE"];
+  const requiredRuntimeFiles = ["dist/stdio.js", "dist/http.js", "scripts/dawid.mjs", "scripts/dawid-mcp.mjs", "scripts/dawid-mcp-http.mjs", "scripts/dawid-pro-bundle.mjs", "scripts/dawid-pro-apply.mjs", "scripts/cloudflared-release.mjs", "scripts/openai-key-store.mjs", "scripts/check-staged-commit.mjs", "README.md", "LICENSE"];
   const missingRuntimeFiles = requiredRuntimeFiles.filter((file) => !packedFiles.includes(file));
   if (missingRuntimeFiles.length) {
     fail(`Runtime files are missing from the tarball: ${missingRuntimeFiles.join(", ")}.`);
@@ -53,6 +53,10 @@ try {
     const lower = file.toLowerCase();
     return (
       lower === "agents.md" ||
+      lower === "scripts/codexpro.mjs" ||
+      lower === "scripts/dawid-env.mjs" ||
+      lower === "scripts/prepare-dawid.mjs" ||
+      lower === "scripts/migrate-dawid-native.mjs" ||
       lower.startsWith("docs/agentic/") ||
       lower.startsWith("docs/superpowers/") ||
       lower.startsWith(".ai-bridge/") ||

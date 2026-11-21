@@ -1,3 +1,4 @@
+import { isDawidRuntime } from "../productRuntime.js";
 import { spawn } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,7 +19,7 @@ function isManagedStagedCommitCommand(command: HookCommand): boolean {
 
 function safeEnvironment(event: HookEvent): NodeJS.ProcessEnv {
   const allowed = ["PATH", "Path", "SystemRoot", "WINDIR", "ComSpec", "PATHEXT", "TEMP", "TMP"];
-  const env: NodeJS.ProcessEnv = { CODEXPRO_HOOK_EVENT: event };
+  const env: NodeJS.ProcessEnv = { [isDawidRuntime() ? "DAWID_HOOK_EVENT" : "CODEXPRO_HOOK_EVENT"]: event };
   for (const key of allowed) if (process.env[key]) env[key] = process.env[key];
   return env;
 }

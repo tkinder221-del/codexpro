@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+import { productEnv } from "./productRuntime.js";
 import { createStdioTransportCompat } from "./mcpCompat.js";
 import { loadConfig } from "./config.js";
 import { createCodexProServer } from "./server.js";
@@ -26,7 +26,7 @@ async function main(): Promise<void> {
     return;
   }
 
-  process.env.CODEXPRO_ALLOW_NO_HTTP_TOKEN ??= "1";
+  if (!productEnv("ALLOW_NO_HTTP_TOKEN")) process.env[process.env.DAWID_PRODUCT === "1" ? "DAWID_ALLOW_NO_HTTP_TOKEN" : "CODEXPRO_ALLOW_NO_HTTP_TOKEN"] = "1";
   const config = loadConfig();
   const server = createCodexProServer(config);
   const transport = createStdioTransportCompat();

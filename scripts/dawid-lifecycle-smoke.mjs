@@ -50,11 +50,12 @@ try {
   assert.ok(run(['status'],roots[0]).toLowerCase().includes(roots[0].toLowerCase()),'wrong default workspace A');
   assert.ok(run(['status'],roots[1]).toLowerCase().includes(roots[1].toLowerCase()),'wrong default workspace B');
   assert.ok(run(['status','--root',roots[1]],roots[0]).toLowerCase().includes(roots[1].toLowerCase()),'wrong --root');
-  const p1=await port(),p2=await port();
-  assert.notEqual(p1,p2);
+  const p1=await port(),p2=await port(),p3=await port();
+  assert.equal(new Set([p1,p2,p3]).size,3);
   const base=start(baseCli,roots[1],roots[1],oldEnv,p2);
   const dawid=start(cli,null,roots[0],dawidEnv,p1);
-  await Promise.all([awaitReady(p1,dawid,'Dawid'),awaitReady(p2,base,'test CodexPro')]);
+  const dawidSecond=start(cli,null,roots[1],dawidEnv,p3);
+  await Promise.all([awaitReady(p1,dawid,'Dawid'),awaitReady(p2,base,'test CodexPro'),awaitReady(p3,dawidSecond,'second Dawid')]);
   let readyStatus;
   const statusDeadline=Date.now()+8000;
   while(Date.now()<statusDeadline){
@@ -67,6 +68,7 @@ try {
   assert.ok(stopped,'stop produced a response');
   await new Promise(r=>setTimeout(r,450));
   assert.equal(alive(base.pid),true,'Dawid stop terminated test CodexPro launcher');
+  assert.equal(alive(dawidSecond.pid),true,'Dawid stop terminated a different Dawid workspace');
   assert.equal(fs.readFileSync(sentinel,'utf8'),'preserve-original\n');
   console.log('Dawid two-workspace + parallel-runtime + exclusive stop smoke passed');
 } finally {

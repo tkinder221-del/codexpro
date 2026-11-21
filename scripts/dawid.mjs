@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import './dawid-env.mjs';
+process.env.DAWID_PRODUCT = '1';
 import { createHash, randomBytes } from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -605,7 +605,7 @@ function effectiveWriteMode(mode, requested) {
 }
 
 function writeOption(args, profile, mode) {
-  return effectiveWriteMode(mode, optionValue(args, profile, 'write', ['CODEXPRO_WRITE_MODE'], mode === 'agent' ? 'workspace' : 'handoff'));
+  return effectiveWriteMode(mode, optionValue(args, profile, 'write', ['DAWID_WRITE_MODE'], mode === 'agent' ? 'workspace' : 'handoff'));
 }
 
 function validateChoice(flag, value, allowed) {
@@ -619,7 +619,7 @@ function optionalChoice(flag, value, allowed) {
 }
 
 function optionalWriteOption(args, profile, mode) {
-  const requested = optionValue(args, profile, 'write', ['CODEXPRO_WRITE_MODE'], '');
+  const requested = optionValue(args, profile, 'write', ['DAWID_WRITE_MODE'], '');
   return requested ? effectiveWriteMode(mode, requested) : '';
 }
 
@@ -660,7 +660,7 @@ function isWindowsCommandCandidate(command) {
 }
 
 function resolveCodexCommand() {
-  const explicit = String(process.env.CODEXPRO_CODEX_BIN ?? '').trim();
+  const explicit = String(process.env.DAWID_CODEX_BIN ?? '').trim();
   if (explicit) {
     if (isPathLike(explicit)) return resolveExecutablePath(explicit);
     const candidates = commandPaths(explicit);
@@ -760,10 +760,7 @@ process.exit(126);
   };
 }
 
-function codexProHome() {
-  const customHome = process.env.CODEXPRO_HOME;
-  return customHome ? path.resolve(expandHome(customHome)) : path.join(os.homedir(), '.codexpro');
-}
+function dawidHome() { const localData = process.env.LOCALAPPDATA || (process.platform === 'win32' ? path.join(os.homedir(), 'AppData', 'Local') : path.join(os.homedir(), '.local', 'share')); return path.resolve(expandHome(process.env.DAWID_HOME || process.env.CODEXPRO_HOME || path.join(localData, 'CodexPro-Dawid'))); }
 
 function runtimeProcessAlive(pid) {
   if (!Number.isInteger(Number(pid)) || Number(pid) <= 0) return false;
@@ -868,7 +865,7 @@ function acquireOpenAiTunnelLease(tunnelId, root, port) {
 
 function userProbePreference() {
   try {
-    return readJsonFile(path.join(codexProHome(), 'user-preferences.json'))?.localServiceProbeEnabled === true;
+    return readJsonFile(path.join(dawidHome(), 'user-preferences.json'))?.localServiceProbeEnabled === true;
   } catch {
     return false; // An invalid preference file must never enable an opt-in capability.
   }
@@ -879,7 +876,7 @@ function userDefaultProfile() {
 }
 
 function saveUserProbePreference(enabled) {
-  const home = codexProHome();
+  const home = dawidHome();
   fs.mkdirSync(home, { recursive: true, mode: 0o700 });
   const filePath = path.join(home, 'user-preferences.json');
   const existing = readJsonFile(filePath);
@@ -889,7 +886,7 @@ function saveUserProbePreference(enabled) {
 }
 
 function profileDir() {
-  return path.join(codexProHome(), 'profiles');
+  return path.join(dawidHome(), 'profiles');
 }
 
 function profileIdForRoot(root) {
@@ -901,7 +898,7 @@ function profilePathForRoot(root) {
 }
 
 function runtimeDir() {
-  return path.join(codexProHome(), 'runtime');
+  return path.join(dawidHome(), 'runtime');
 }
 
 function runtimeStatusPathForRoot(root) {
@@ -1157,7 +1154,7 @@ function printRuntimeStatus(status, json = false) {
 
 async function runStatus(argv) {
   const args = parseArgs(argv);
-  const root = realDir(args.root ?? process.env.CODEXPRO_ROOT ?? process.cwd());
+  const root = realDir(args.root ?? process.env.DAWID_ROOT ?? process.cwd());
   printRuntimeStatus(runtimeStatusForRoot(root), Boolean(args.json));
 }
 
@@ -1210,7 +1207,7 @@ async function waitForRuntimePortRelease(localBase, timeoutMs = 3000) {
 
 async function runStop(argv) {
   const args = parseArgs(argv);
-  const root = realDir(args.root ?? process.env.CODEXPRO_ROOT ?? process.cwd());
+  const root = realDir(args.root ?? process.env.DAWID_ROOT ?? process.cwd());
   const filePath = runtimeStatusPathForRoot(root);
   let runtime;
   try { runtime = readJsonFile(filePath); } catch { throw new Error('Refusing to stop: runtime record is malformed.'); }
@@ -1311,29 +1308,29 @@ function jsonArgsEnv(value) {
 }
 
 function hasToolCardsInput(args, profile = {}) {
-  return args.toolCards !== undefined || profile.toolCards !== undefined || (process.env.CODEXPRO_TOOL_CARDS !== undefined && process.env.CODEXPRO_TOOL_CARDS !== '');
+  return args.toolCards !== undefined || profile.toolCards !== undefined || (process.env.DAWID_TOOL_CARDS !== undefined && process.env.DAWID_TOOL_CARDS !== '');
 }
 
 function toolCardsProfileEntry(args, profile = {}) {
   const hasInput = hasToolCardsInput(args, profile);
-  return hasInput ? { toolCards: optionBool(args, profile, 'toolCards', ['CODEXPRO_TOOL_CARDS'], false) } : {};
+  return hasInput ? { toolCards: optionBool(args, profile, 'toolCards', ['DAWID_TOOL_CARDS'], false) } : {};
 }
 
 function toolCardsCliArgs(args, profile = {}) {
   if (!hasToolCardsInput(args, profile)) return [];
-  return ['--tool-cards', optionBool(args, profile, 'toolCards', ['CODEXPRO_TOOL_CARDS'], false) ? 'on' : 'off'];
+  return ['--tool-cards', optionBool(args, profile, 'toolCards', ['DAWID_TOOL_CARDS'], false) ? 'on' : 'off'];
 }
 
 function capabilityProfileEntries(args, profile = {}) {
   const specs = [
-    ['analysisEnabled', ['CODEXPRO_ANALYSIS'], true],
-    ['artifactExportEnabled', ['CODEXPRO_ARTIFACT_EXPORT'], false],
-    ['localServiceProbeEnabled', ['CODEXPRO_LOCAL_SERVICE_PROBE'], false],
-    ['goalsEnabled', ['CODEXPRO_GOALS'], false],
-    ['codeGraphEnabled', ['CODEXPRO_CODEGRAPH'], false],
-    ['lspEnabled', ['CODEXPRO_LSP'], false],
-    ['allowGitPush', ['CODEXPRO_ALLOW_GIT_PUSH'], false],
-    ['inheritEnv', ['CODEXPRO_INHERIT_ENV'], false]
+    ['analysisEnabled', ['DAWID_ANALYSIS'], true],
+    ['artifactExportEnabled', ['DAWID_ARTIFACT_EXPORT'], false],
+    ['localServiceProbeEnabled', ['DAWID_LOCAL_SERVICE_PROBE'], false],
+    ['goalsEnabled', ['DAWID_GOALS'], false],
+    ['codeGraphEnabled', ['DAWID_CODEGRAPH'], false],
+    ['lspEnabled', ['DAWID_LSP'], false],
+    ['allowGitPush', ['DAWID_ALLOW_GIT_PUSH'], false],
+    ['inheritEnv', ['DAWID_INHERIT_ENV'], false]
   ];
   const result = {};
   for (const [field, envNames, fallback] of specs) {
@@ -1353,8 +1350,8 @@ function validateBashSession(value) {
 }
 
 function bashSessionOptions(args, profile = {}) {
-  const bashSession = validateBashSession(optionValue(args, profile, 'bashSession', ['CODEXPRO_BASH_SESSION_ID'], ''));
-  const requireBashSession = optionBool(args, profile, 'requireBashSession', ['CODEXPRO_REQUIRE_BASH_SESSION'], false);
+  const bashSession = validateBashSession(optionValue(args, profile, 'bashSession', ['DAWID_BASH_SESSION_ID'], ''));
+  const requireBashSession = optionBool(args, profile, 'requireBashSession', ['DAWID_REQUIRE_BASH_SESSION'], false);
   if (requireBashSession && !bashSession) {
     throw new Error('--require-bash-session requires --bash-session <id>.');
   }
@@ -1362,27 +1359,27 @@ function bashSessionOptions(args, profile = {}) {
 }
 
 function bashTranscriptOption(args, profile = {}) {
-  const value = optionValue(args, profile, 'bashTranscript', ['CODEXPRO_BASH_TRANSCRIPT'], 'compact');
+  const value = optionValue(args, profile, 'bashTranscript', ['DAWID_BASH_TRANSCRIPT'], 'compact');
   if (value === 'compact' || value === 'full') return value;
   throw new Error('--bash-transcript must be compact or full.');
 }
 
 function bashRuntimeOption(args, profile = {}) {
-  const value = optionValue(args, profile, 'bashRuntime', ['CODEXPRO_BASH_RUNTIME'], 'auto');
+  const value = optionValue(args, profile, 'bashRuntime', ['DAWID_BASH_RUNTIME'], 'auto');
   if (value === 'auto' || value === 'native-bash' || value === 'wsl') return value;
   throw new Error('--bash-runtime must be auto, native-bash, or wsl.');
 }
 
 function bashExecutableOption(args, profile = {}) {
-  return String(optionValue(args, profile, 'bashExecutable', ['CODEXPRO_BASH_EXECUTABLE'], '') || '').trim();
+  return String(optionValue(args, profile, 'bashExecutable', ['DAWID_BASH_EXECUTABLE'], '') || '').trim();
 }
 
 function gitExecutableOption(args, profile = {}) {
-  return String(optionValue(args, profile, 'gitExecutable', ['CODEXPRO_GIT_EXECUTABLE'], '') || '').trim();
+  return String(optionValue(args, profile, 'gitExecutable', ['DAWID_GIT_EXECUTABLE'], '') || '').trim();
 }
 
 function codexSessionsOption(args, profile = {}) {
-  const value = optionValue(args, profile, 'codexSessions', ['CODEXPRO_CODEX_SESSIONS'], 'off');
+  const value = optionValue(args, profile, 'codexSessions', ['DAWID_CODEX_SESSIONS'], 'off');
   if (value === 'off' || value === 'metadata' || value === 'read') return value;
   throw new Error('--codex-sessions must be off, metadata, or read.');
 }
@@ -1396,7 +1393,7 @@ function cloudflaredBinName() {
 }
 
 function localCloudflaredPath() {
-  return path.join(codexProHome(), 'bin', cloudflaredBinName());
+  return path.join(dawidHome(), 'bin', cloudflaredBinName());
 }
 
 function findFileByName(root, fileName) {
@@ -1592,7 +1589,7 @@ function verifyTunnelClient(binaryPath) {
 
 function tunnelClientCandidates() {
   const candidates = ['tunnel-client'];
-  candidates.push(path.join(codexProHome(), 'bin', process.platform === 'win32' ? 'tunnel-client.exe' : 'tunnel-client'));
+  candidates.push(path.join(dawidHome(), 'bin', process.platform === 'win32' ? 'tunnel-client.exe' : 'tunnel-client'));
   return candidates;
 }
 
@@ -1610,13 +1607,13 @@ function resolveTunnelClient(args = {}) {
 }
 
 function openAiRuntimeKeySource(env = process.env) {
-  return resolveOpenAiRuntimeKey(codexProHome(), env);
+  return resolveOpenAiRuntimeKey(dawidHome(), env);
 }
 
 
 function ngrokConfigPath(root, args, profile = {}) {
   const fallbackConfig = profile.tunnel === 'openai' ? profile.ngrokFallbackConfig ?? '' : '';
-  const configPath = optionValue(args, profile, 'ngrokConfig', ['NGROK_CONFIG', 'CODEXPRO_NGROK_CONFIG'], fallbackConfig);
+  const configPath = optionValue(args, profile, 'ngrokConfig', ['NGROK_CONFIG', 'DAWID_NGROK_CONFIG'], fallbackConfig);
   return resolveConfigPath(root, configPath);
 }
 
@@ -1624,7 +1621,7 @@ function runHelperScript(scriptName, args) {
   const scriptPath = path.join(projectRoot, 'scripts', scriptName);
   const result = spawnSync(process.execPath, [scriptPath, ...args], {
     cwd: projectRoot,
-    env: { ...process.env, CODEXPRO_CALLER_CWD: process.cwd() },
+    env: { ...process.env, DAWID_CALLER_CWD: process.cwd() },
     stdio: 'inherit'
   });
   if (result.error) throw result.error;
@@ -1817,7 +1814,7 @@ async function waitForOpenAiTunnelReady(healthUrlFile, child, timeoutMs = 30000)
 
 
 function openAiTunnelHeartbeatMs() {
-  const raw = Number(process.env.CODEXPRO_OPENAI_TUNNEL_HEARTBEAT_MS ?? DEFAULT_OPENAI_TUNNEL_HEARTBEAT_MS);
+  const raw = Number(process.env.DAWID_OPENAI_TUNNEL_HEARTBEAT_MS ?? DEFAULT_OPENAI_TUNNEL_HEARTBEAT_MS);
   if (!Number.isFinite(raw) || raw < 50) return DEFAULT_OPENAI_TUNNEL_HEARTBEAT_MS;
   return Math.min(Math.floor(raw), 300_000);
 }
@@ -2006,7 +2003,7 @@ function readTokenFile(filePath) {
 }
 
 function normalizeMode(args) {
-  const mode = args.mode ?? process.env.CODEXPRO_MODE ?? 'agent';
+  const mode = args.mode ?? process.env.DAWID_MODE ?? 'agent';
   if (!['agent', 'handoff', 'pro'].includes(mode)) {
     throw new Error('--mode must be agent, handoff, or pro');
   }
@@ -2073,7 +2070,7 @@ function isSubpath(child, parent) {
 }
 
 function contextDirFromArgs(args) {
-  return args.contextDir ?? process.env.CODEXPRO_CONTEXT_DIR ?? '.ai-bridge';
+  return args.contextDir ?? process.env.DAWID_CONTEXT_DIR ?? '.ai-bridge';
 }
 
 function resolveWorkspaceFile(root, relativePath) {
@@ -2113,7 +2110,7 @@ function numberOption(value, fallback, min, max) {
 }
 
 function handoffMaxReadBytes() {
-  return numberOption(process.env.CODEXPRO_MAX_READ_BYTES, 180_000, 4_000, 2_000_000);
+  return numberOption(process.env.DAWID_MAX_READ_BYTES, 180_000, 4_000, 2_000_000);
 }
 
 function shellCommandPreview(parts) {
@@ -2211,7 +2208,7 @@ function applyCommandTemplate(value, replacements) {
 
 function buildExecutorCommand(args, root, planPath, planText) {
   const agent = String(args.agent ?? 'opencode').trim().toLowerCase();
-  const model = String(args.model ?? process.env.CODEXPRO_AGENT_MODEL ?? '').trim();
+  const model = String(args.model ?? process.env.DAWID_AGENT_MODEL ?? '').trim();
   const replacements = {
     model,
     plan_file: planPath,
@@ -2529,12 +2526,12 @@ async function confirmLocalExecution(args, root, commandInfo) {
 }
 
 function loadHandoffExecution(args) {
-  const root = realDir(args.root ?? process.env.CODEXPRO_ROOT ?? process.cwd());
+  const root = realDir(args.root ?? process.env.DAWID_ROOT ?? process.cwd());
   const contextDir = contextDirFromArgs(args);
   const bridgeDir = resolveWorkspaceFile(root, contextDir);
   const planPath = resolveWorkspaceFile(root, path.join(contextDir, 'current-plan.md'));
   const maxReadBytes = handoffMaxReadBytes();
-  const maxOutputBytes = numberOption(args.maxOutputBytes ?? process.env.CODEXPRO_MAX_OUTPUT_BYTES, 120_000, 4_000, 2_000_000);
+  const maxOutputBytes = numberOption(args.maxOutputBytes ?? process.env.DAWID_MAX_OUTPUT_BYTES, 120_000, 4_000, 2_000_000);
   const timeoutMs = numberOption(args.timeoutMs ?? args.timeout, 600_000, 1_000, 24 * 60 * 60_000);
   if (!fs.existsSync(planPath)) {
     throw new Error(`No handoff plan found at ${path.relative(root, planPath)}. Ask ChatGPT to call handoff_to_agent first.`);
@@ -2795,7 +2792,7 @@ async function runWatchHandoff(argv) {
     usage();
     return;
   }
-  const root = realDir(args.root ?? process.env.CODEXPRO_ROOT ?? process.cwd());
+  const root = realDir(args.root ?? process.env.DAWID_ROOT ?? process.cwd());
   const contextDir = contextDirFromArgs(args);
   const bridgeDir = resolveWorkspaceFile(root, contextDir);
   const planPath = path.join(bridgeDir, 'current-plan.md');
@@ -3338,12 +3335,12 @@ async function runLoopHandoff(argv) {
     return;
   }
 
-  const root = realDir(args.root ?? process.env.CODEXPRO_ROOT ?? process.cwd());
+  const root = realDir(args.root ?? process.env.DAWID_ROOT ?? process.cwd());
   const contextDir = contextDirFromArgs(args);
   const paths = loopArtifactPaths(root, contextDir);
   const maxIters = numberOption(args.maxIters ?? args.maxIterations, 3, 1, 25);
   const maxReadBytes = handoffMaxReadBytes();
-  const maxOutputBytes = numberOption(args.maxOutputBytes ?? process.env.CODEXPRO_MAX_OUTPUT_BYTES, 120_000, 4_000, 2_000_000);
+  const maxOutputBytes = numberOption(args.maxOutputBytes ?? process.env.DAWID_MAX_OUTPUT_BYTES, 120_000, 4_000, 2_000_000);
   const reviewTimeoutMs = numberOption(args.reviewTimeoutMs, 600_000, 1_000, 24 * 60 * 60_000);
   const testTimeoutMs = numberOption(args.testTimeoutMs, 600_000, 1_000, 24 * 60 * 60_000);
 
@@ -3626,7 +3623,7 @@ function printOpenAiTunnelBlock(tunnelId, token, options = {}) {
   }
   console.log('');
   if (options.headless) {
-    console.log(`CODEXPRO_READY_TUNNEL ${tunnelId}`);
+    console.log(`DAWID_READY_TUNNEL ${tunnelId}`);
   } else {
     console.log('Next: open ChatGPT Settings -> Connectors, choose Connection: Tunnel, then select or paste the Tunnel ID above.');
     console.log('Keys: Enter open | c copy tunnel ID | o status | p fields | h help | q quit');
@@ -3680,7 +3677,7 @@ function printConnectorBlock(endpoint, token, options = {}) {
     console.log('');
   }
   if (options.headless) {
-    console.log(`CODEXPRO_READY ${serverUrl}`);
+    console.log(`DAWID_READY ${serverUrl}`);
   } else {
     console.log('Next: press Enter to open ChatGPT, paste the copied Server URL, choose Authentication: None.');
     console.log('Keys: Enter open | c copy | o status | h help | q quit');
@@ -3778,16 +3775,16 @@ async function runDoctor(argv) {
     return;
   }
 
-  const root = realDir(args.root ?? process.env.CODEXPRO_ROOT ?? process.cwd());
+  const root = realDir(args.root ?? process.env.DAWID_ROOT ?? process.cwd());
   const profile = args.noProfile ? {} : loadWorkspaceProfile(root);
   const identity = buildIdentity();
   const effectiveArgs = { ...profile, ...args };
-  const tunnel = optionValue(args, profile, 'tunnel', ['CODEXPRO_TUNNEL'], 'openai');
-  const host = optionValue(args, profile, 'host', ['CODEXPRO_HOST'], '127.0.0.1');
-  const port = String(optionValue(args, profile, 'port', ['CODEXPRO_PORT'], '8787'));
-  const mode = optionValue(args, profile, 'mode', ['CODEXPRO_MODE'], 'agent');
-  const bash = optionValue(args, profile, 'bash', ['CODEXPRO_BASH_MODE'], 'safe');
-  const rawWrite = optionValue(args, profile, 'write', ['CODEXPRO_WRITE_MODE'], mode === 'agent' ? 'workspace' : 'handoff');
+  const tunnel = optionValue(args, profile, 'tunnel', ['DAWID_TUNNEL'], 'openai');
+  const host = optionValue(args, profile, 'host', ['DAWID_HOST'], '127.0.0.1');
+  const port = String(optionValue(args, profile, 'port', ['DAWID_PORT'], '8799'));
+  const mode = optionValue(args, profile, 'mode', ['DAWID_MODE'], 'agent');
+  const bash = optionValue(args, profile, 'bash', ['DAWID_BASH_MODE'], 'safe');
+  const rawWrite = optionValue(args, profile, 'write', ['DAWID_WRITE_MODE'], mode === 'agent' ? 'workspace' : 'handoff');
   let write = String(rawWrite);
   let writeError = '';
   try {
@@ -3795,11 +3792,11 @@ async function runDoctor(argv) {
   } catch (error) {
     writeError = error instanceof Error ? error.message : String(error);
   }
-  const toolMode = optionValue(args, profile, 'toolMode', ['CODEXPRO_TOOL_MODE'], 'standard');
+  const toolMode = optionValue(args, profile, 'toolMode', ['DAWID_TOOL_MODE'], 'standard');
   const stableHostname = args.hostname
     ?? args.url
-    ?? process.env.CODEXPRO_PUBLIC_HOSTNAME
-    ?? process.env.CODEXPRO_HOSTNAME
+    ?? process.env.DAWID_PUBLIC_HOSTNAME
+    ?? process.env.DAWID_HOSTNAME
     ?? process.env.NGROK_DOMAIN
     ?? (tunnel === 'ngrok' && profile.tunnel === 'openai' ? profile.ngrokFallbackHostname : profile.hostname)
     ?? '';
@@ -3887,10 +3884,10 @@ async function runDoctor(argv) {
     record(stableHostname ? 'ok' : 'fail', 'Hostname', stableHostname || 'required for Cloudflare stable mode');
     record(cloudflaredPath ? 'ok' : 'warn', 'cloudflared', cloudflaredPath || 'missing now; run dawid install-cloudflared or pass --cloudflared');
     record(
-      optionValue(args, profile, 'tunnelName', ['CLOUDFLARE_TUNNEL_NAME', 'CODEXPRO_TUNNEL_NAME'], '') ||
-        optionValue(args, profile, 'cloudflareTokenFile', ['CLOUDFLARE_TUNNEL_TOKEN_FILE', 'CODEXPRO_CLOUDFLARE_TUNNEL_TOKEN_FILE'], '') ||
-        optionValue(args, profile, 'cloudflareConfig', ['CLOUDFLARE_TUNNEL_CONFIG', 'CODEXPRO_CLOUDFLARE_CONFIG'], '') ||
-        optionValue(args, profile, 'cloudflareToken', ['CLOUDFLARE_TUNNEL_TOKEN', 'CODEXPRO_CLOUDFLARE_TUNNEL_TOKEN'], '')
+      optionValue(args, profile, 'tunnelName', ['CLOUDFLARE_TUNNEL_NAME', 'DAWID_TUNNEL_NAME'], '') ||
+        optionValue(args, profile, 'cloudflareTokenFile', ['CLOUDFLARE_TUNNEL_TOKEN_FILE', 'DAWID_CLOUDFLARE_TUNNEL_TOKEN_FILE'], '') ||
+        optionValue(args, profile, 'cloudflareConfig', ['CLOUDFLARE_TUNNEL_CONFIG', 'DAWID_CLOUDFLARE_CONFIG'], '') ||
+        optionValue(args, profile, 'cloudflareToken', ['CLOUDFLARE_TUNNEL_TOKEN', 'DAWID_CLOUDFLARE_TUNNEL_TOKEN'], '')
         ? 'ok'
         : 'fail',
       'Cloudflare setup',
@@ -3956,7 +3953,7 @@ function hasExplicitTunnelInput(args) {
   return Boolean(
     args.tunnel ||
     args.noProfile ||
-    process.env.CODEXPRO_TUNNEL
+    process.env.DAWID_TUNNEL
   );
 }
 
@@ -3980,27 +3977,27 @@ async function collectTunnelPreference(rl, defaults, profile, options = {}) {
     hostname = await ask(
       rl,
       'Ngrok domain or URL, without /mcp',
-      optionValue(defaults, profile, 'hostname', ['CODEXPRO_PUBLIC_HOSTNAME', 'CODEXPRO_HOSTNAME', 'NGROK_DOMAIN'], profile.tunnel === 'openai' ? profile.ngrokFallbackHostname ?? '' : '')
+      optionValue(defaults, profile, 'hostname', ['DAWID_PUBLIC_HOSTNAME', 'DAWID_HOSTNAME', 'NGROK_DOMAIN'], profile.tunnel === 'openai' ? profile.ngrokFallbackHostname ?? '' : '')
     );
     if (!hostname) throw new Error('Ngrok setup needs your reserved domain, for example name.ngrok-free.dev.');
     hostname = normalizePublicHostname(hostname);
-    ngrokConfig = optionValue(defaults, profile, 'ngrokConfig', ['NGROK_CONFIG', 'CODEXPRO_NGROK_CONFIG'], profile.tunnel === 'openai' ? profile.ngrokFallbackConfig ?? '' : '');
+    ngrokConfig = optionValue(defaults, profile, 'ngrokConfig', ['NGROK_CONFIG', 'DAWID_NGROK_CONFIG'], profile.tunnel === 'openai' ? profile.ngrokFallbackConfig ?? '' : '');
   } else if (tunnel === 'cloudflare-named') {
     hostname = await ask(
       rl,
       'Stable Cloudflare hostname, without /mcp',
-      optionValue(defaults, profile, 'hostname', ['CODEXPRO_PUBLIC_HOSTNAME', 'CODEXPRO_HOSTNAME'], '')
+      optionValue(defaults, profile, 'hostname', ['DAWID_PUBLIC_HOSTNAME', 'DAWID_HOSTNAME'], '')
     );
     if (!hostname) throw new Error('Stable public URL setup needs a real hostname, for example codexpro.yourdomain.com.');
     hostname = normalizePublicHostname(hostname);
-    tunnelName = await ask(rl, 'Cloudflare tunnel name', optionValue(defaults, profile, 'tunnelName', ['CODEXPRO_TUNNEL_NAME', 'CLOUDFLARE_TUNNEL_NAME'], 'codexpro'));
-    cloudflareConfig = optionValue(defaults, profile, 'cloudflareConfig', ['CODEXPRO_CLOUDFLARE_CONFIG', 'CLOUDFLARE_TUNNEL_CONFIG'], '');
-    cloudflareTokenFile = optionValue(defaults, profile, 'cloudflareTokenFile', ['CODEXPRO_CLOUDFLARE_TUNNEL_TOKEN_FILE', 'CLOUDFLARE_TUNNEL_TOKEN_FILE'], '');
+    tunnelName = await ask(rl, 'Cloudflare tunnel name', optionValue(defaults, profile, 'tunnelName', ['DAWID_TUNNEL_NAME', 'CLOUDFLARE_TUNNEL_NAME'], 'codexpro'));
+    cloudflareConfig = optionValue(defaults, profile, 'cloudflareConfig', ['DAWID_CLOUDFLARE_CONFIG', 'CLOUDFLARE_TUNNEL_CONFIG'], '');
+    cloudflareTokenFile = optionValue(defaults, profile, 'cloudflareTokenFile', ['DAWID_CLOUDFLARE_TUNNEL_TOKEN_FILE', 'CLOUDFLARE_TUNNEL_TOKEN_FILE'], '');
   } else if (tunnel === 'tailscale') {
     hostname = await ask(
       rl,
       'Tailscale Funnel hostname, without /mcp',
-      optionValue(defaults, profile, 'hostname', ['CODEXPRO_PUBLIC_HOSTNAME', 'CODEXPRO_HOSTNAME', 'TAILSCALE_FUNNEL_HOSTNAME'], '')
+      optionValue(defaults, profile, 'hostname', ['DAWID_PUBLIC_HOSTNAME', 'DAWID_HOSTNAME', 'TAILSCALE_FUNNEL_HOSTNAME'], '')
     );
     if (!hostname) throw new Error('Tailscale setup needs your Funnel hostname, for example machine.tailnet.ts.net.');
     hostname = normalizePublicHostname(hostname);
@@ -4030,20 +4027,20 @@ function applyTunnelPreferenceToArgs(args, preference) {
 }
 
 function profileFromPreference(root, args, profile, preference) {
-  const mode = optionValue(args, profile, 'mode', ['CODEXPRO_MODE'], 'agent');
-  const port = String(optionValue(args, profile, 'port', ['CODEXPRO_PORT'], '8787'));
-  const bash = optionValue(args, profile, 'bash', ['CODEXPRO_BASH_MODE'], '');
+  const mode = optionValue(args, profile, 'mode', ['DAWID_MODE'], 'agent');
+  const port = String(optionValue(args, profile, 'port', ['DAWID_PORT'], '8799'));
+  const bash = optionValue(args, profile, 'bash', ['DAWID_BASH_MODE'], '');
   const bashTranscript = bashTranscriptOption(args, profile);
   const bashRuntime = bashRuntimeOption(args, profile);
   const bashExecutable = bashExecutableOption(args, profile);
   const gitExecutable = gitExecutableOption(args, profile);
   const codexSessions = codexSessionsOption(args, profile);
-  const codexDir = optionValue(args, profile, 'codexDir', ['CODEXPRO_CODEX_DIR'], '');
+  const codexDir = optionValue(args, profile, 'codexDir', ['DAWID_CODEX_DIR'], '');
   const { bashSession, requireBashSession } = bashSessionOptions(args, profile);
   const write = optionalWriteOption(args, profile, mode);
-  const toolMode = optionValue(args, profile, 'toolMode', ['CODEXPRO_TOOL_MODE'], '');
-  const widgetDomain = optionValue(args, profile, 'widgetDomain', ['CODEXPRO_WIDGET_DOMAIN'], '');
-  const existingToken = optionValue(args, profile, 'token', ['CODEXPRO_HTTP_TOKEN', 'CODEBASE_BRIDGE_HTTP_TOKEN'], '');
+  const toolMode = optionValue(args, profile, 'toolMode', ['DAWID_TOOL_MODE'], '');
+  const widgetDomain = optionValue(args, profile, 'widgetDomain', ['DAWID_WIDGET_DOMAIN'], '');
+  const existingToken = optionValue(args, profile, 'token', ['DAWID_HTTP_TOKEN', 'CODEBASE_BRIDGE_HTTP_TOKEN'], '');
   const token = preference.tunnel === 'none' ? existingToken : stableToken(existingToken);
   const allowedRoots = configuredProjectRoots(root, args, profile);
   return {
@@ -4105,8 +4102,8 @@ async function maybeConfigureFirstRun(root, args, profile) {
       if (Number.isInteger(selectedIndex) && selectedIndex >= 1 && selectedIndex <= shown.length) {
         const selected = shown[selectedIndex - 1];
         const payload = reusableProfilePayload(selected, {
-          port: String(optionValue(args, selected, 'port', ['CODEXPRO_PORT'], selected.port ?? '8787')),
-          mode: optionValue(args, selected, 'mode', ['CODEXPRO_MODE'], selected.mode ?? 'agent')
+          port: String(optionValue(args, selected, 'port', ['DAWID_PORT'], selected.port ?? '8799')),
+          mode: optionValue(args, selected, 'mode', ['DAWID_MODE'], selected.mode ?? 'agent')
         });
         const savedPath = saveWorkspaceProfile(root, payload);
         statusLine('ok', `Saved workspace settings from ${selected.root}: ${savedPath}`);
@@ -4147,7 +4144,7 @@ async function runSetupWizard(argv) {
     throw new Error('dawid setup needs an interactive terminal. Use dawid start --root /path/to/repo for non-interactive scripts.');
   }
   const defaults = parseArgs(argv);
-  const defaultRoot = path.resolve(expandHome(defaults.root ?? process.env.CODEXPRO_ROOT ?? process.cwd()));
+  const defaultRoot = path.resolve(expandHome(defaults.root ?? process.env.DAWID_ROOT ?? process.cwd()));
 
   printBox('Dawid setup', [
     'This wizard prepares a ChatGPT connector for the folder you choose.',
@@ -4164,7 +4161,7 @@ async function runSetupWizard(argv) {
       printSavedProfileHint(profile);
     }
 
-    const savedTunnel = optionValue(defaults, profile, 'tunnel', ['CODEXPRO_TUNNEL'], 'openai');
+    const savedTunnel = optionValue(defaults, profile, 'tunnel', ['DAWID_TUNNEL'], 'openai');
     const defaultTunnel = savedTunnel === 'openai'
       ? 'openai'
       : savedTunnel === 'cloudflare-named'
@@ -4178,8 +4175,8 @@ async function runSetupWizard(argv) {
             : savedTunnel === 'cloudflare'
               ? 'quick'
               : 'openai';
-    const defaultPort = String(optionValue(defaults, profile, 'port', ['CODEXPRO_PORT'], '8787'));
-    const defaultMode = normalizeSetupChoice(optionValue(defaults, profile, 'mode', ['CODEXPRO_MODE'], 'agent'), ['agent', 'handoff', 'pro'], 'agent');
+    const defaultPort = String(optionValue(defaults, profile, 'port', ['DAWID_PORT'], '8799'));
+    const defaultMode = normalizeSetupChoice(optionValue(defaults, profile, 'mode', ['DAWID_MODE'], 'agent'), ['agent', 'handoff', 'pro'], 'agent');
 
     const port = normalizePort(await ask(rl, 'Which local port should Dawid use?', defaultPort));
     const modeAnswer = await ask(rl, 'Mode: agent, handoff, or pro?', defaultMode);
@@ -4198,13 +4195,13 @@ async function runSetupWizard(argv) {
     const tunnelAnswer = await ask(rl, 'Connection: openai, ngrok, quick, stable, tailscale, or local?', defaultTunnel);
     const tunnelChoice = normalizeSetupChoice(tunnelAnswer, ['openai', 'ngrok', 'quick', 'stable', 'tailscale', 'local'], defaultTunnel);
     const args = ['start', '--root', root, '--port', port, '--mode', mode];
-    const bash = optionValue(defaults, profile, 'bash', ['CODEXPRO_BASH_MODE'], '');
+    const bash = optionValue(defaults, profile, 'bash', ['DAWID_BASH_MODE'], '');
     const bashTranscript = bashTranscriptOption(defaults, profile);
     const codexSessions = codexSessionsOption(defaults, profile);
-    const codexDir = optionValue(defaults, profile, 'codexDir', ['CODEXPRO_CODEX_DIR'], '');
+    const codexDir = optionValue(defaults, profile, 'codexDir', ['DAWID_CODEX_DIR'], '');
     const write = optionalWriteOption(defaults, profile, mode);
-    const toolMode = optionalChoice('tool-mode', optionValue(defaults, profile, 'toolMode', ['CODEXPRO_TOOL_MODE'], ''), ['minimal', 'standard', 'full']);
-    const widgetDomain = optionValue(defaults, profile, 'widgetDomain', ['CODEXPRO_WIDGET_DOMAIN'], '');
+    const toolMode = optionalChoice('tool-mode', optionValue(defaults, profile, 'toolMode', ['DAWID_TOOL_MODE'], ''), ['minimal', 'standard', 'full']);
+    const widgetDomain = optionValue(defaults, profile, 'widgetDomain', ['DAWID_WIDGET_DOMAIN'], '');
     const toolCardsEntry = toolCardsProfileEntry(defaults, profile);
     if (bash) args.push('--bash', bash);
     if (bashTranscript !== 'compact') args.push('--bash-transcript', bashTranscript);
@@ -4229,7 +4226,7 @@ async function runSetupWizard(argv) {
     let profileCloudflareTokenFile = '';
     let profileOpenAiTunnelId = '';
     let profileTunnelClient = '';
-    let profileToken = optionValue(defaults, profile, 'token', ['CODEXPRO_HTTP_TOKEN', 'CODEBASE_BRIDGE_HTTP_TOKEN'], '');
+    let profileToken = optionValue(defaults, profile, 'token', ['DAWID_HTTP_TOKEN', 'CODEBASE_BRIDGE_HTTP_TOKEN'], '');
 
     if (tunnelChoice === 'openai') {
       profileTunnel = 'openai';
@@ -4245,16 +4242,16 @@ async function runSetupWizard(argv) {
       let hostname = await ask(
         rl,
         'Stable Cloudflare hostname, without /mcp',
-        optionValue(defaults, profile, 'hostname', ['CODEXPRO_PUBLIC_HOSTNAME', 'CODEXPRO_HOSTNAME'], '')
+        optionValue(defaults, profile, 'hostname', ['DAWID_PUBLIC_HOSTNAME', 'DAWID_HOSTNAME'], '')
       );
       if (!hostname) throw new Error('Stable public URL setup needs a real hostname, for example codexpro.yourdomain.com.');
       hostname = normalizePublicHostname(hostname);
       profileHostname = hostname;
-      const tunnelName = await ask(rl, 'Cloudflare tunnel name', optionValue(defaults, profile, 'tunnelName', ['CODEXPRO_TUNNEL_NAME', 'CLOUDFLARE_TUNNEL_NAME'], 'codexpro'));
+      const tunnelName = await ask(rl, 'Cloudflare tunnel name', optionValue(defaults, profile, 'tunnelName', ['DAWID_TUNNEL_NAME', 'CLOUDFLARE_TUNNEL_NAME'], 'codexpro'));
       profileTunnelName = tunnelName;
       args.push('--tunnel', 'cloudflare-named', '--hostname', hostname, '--tunnel-name', tunnelName);
-      profileCloudflareConfig = optionValue(defaults, profile, 'cloudflareConfig', ['CODEXPRO_CLOUDFLARE_CONFIG', 'CLOUDFLARE_TUNNEL_CONFIG'], '');
-      profileCloudflareTokenFile = optionValue(defaults, profile, 'cloudflareTokenFile', ['CODEXPRO_CLOUDFLARE_TUNNEL_TOKEN_FILE', 'CLOUDFLARE_TUNNEL_TOKEN_FILE'], '');
+      profileCloudflareConfig = optionValue(defaults, profile, 'cloudflareConfig', ['DAWID_CLOUDFLARE_CONFIG', 'CLOUDFLARE_TUNNEL_CONFIG'], '');
+      profileCloudflareTokenFile = optionValue(defaults, profile, 'cloudflareTokenFile', ['DAWID_CLOUDFLARE_TUNNEL_TOKEN_FILE', 'CLOUDFLARE_TUNNEL_TOKEN_FILE'], '');
       if (profileCloudflareConfig) args.push('--cloudflare-config', profileCloudflareConfig);
       if (profileCloudflareTokenFile) args.push('--cloudflare-token-file', profileCloudflareTokenFile);
     } else if (tunnelChoice === 'ngrok') {
@@ -4262,13 +4259,13 @@ async function runSetupWizard(argv) {
       let hostname = await ask(
         rl,
         'Ngrok domain or URL, without /mcp',
-        optionValue(defaults, profile, 'hostname', ['CODEXPRO_PUBLIC_HOSTNAME', 'CODEXPRO_HOSTNAME', 'NGROK_DOMAIN'], '')
+        optionValue(defaults, profile, 'hostname', ['DAWID_PUBLIC_HOSTNAME', 'DAWID_HOSTNAME', 'NGROK_DOMAIN'], '')
       );
       if (!hostname) throw new Error('Ngrok setup needs your reserved domain, for example name.ngrok-free.dev.');
       hostname = normalizePublicHostname(hostname);
       profileHostname = hostname;
       args.push('--tunnel', 'ngrok', '--hostname', hostname);
-      const ngrokConfig = optionValue(defaults, profile, 'ngrokConfig', ['NGROK_CONFIG', 'CODEXPRO_NGROK_CONFIG'], '');
+      const ngrokConfig = optionValue(defaults, profile, 'ngrokConfig', ['NGROK_CONFIG', 'DAWID_NGROK_CONFIG'], '');
       if (ngrokConfig) {
         profileNgrokConfig = ngrokConfig;
         args.push('--ngrok-config', ngrokConfig);
@@ -4278,7 +4275,7 @@ async function runSetupWizard(argv) {
       let hostname = await ask(
         rl,
         'Tailscale Funnel hostname, without /mcp',
-        optionValue(defaults, profile, 'hostname', ['CODEXPRO_PUBLIC_HOSTNAME', 'CODEXPRO_HOSTNAME', 'TAILSCALE_FUNNEL_HOSTNAME'], '')
+        optionValue(defaults, profile, 'hostname', ['DAWID_PUBLIC_HOSTNAME', 'DAWID_HOSTNAME', 'TAILSCALE_FUNNEL_HOSTNAME'], '')
       );
       if (!hostname) throw new Error('Tailscale setup needs your Funnel hostname, for example machine.tailnet.ts.net.');
       hostname = normalizePublicHostname(hostname);
@@ -4427,7 +4424,7 @@ function runProfiles(argv) {
     return;
   }
   if (action === 'show') {
-    const root = realDir(args.current ? (process.env.CODEXPRO_ROOT ?? process.cwd()) : (args.root ?? process.env.CODEXPRO_ROOT ?? process.cwd()));
+    const root = realDir(args.current ? (process.env.DAWID_ROOT ?? process.cwd()) : (args.root ?? process.env.DAWID_ROOT ?? process.cwd()));
     const profile = loadWorkspaceProfile(root);
     if (args.json) {
       console.log(JSON.stringify(sanitizedProfile(profile), null, 2));
@@ -4443,7 +4440,7 @@ async function saveSettingsFromArgs(root, args, profile) {
   if (args.cloudflareToken !== undefined) {
     throw new Error('dawid settings set does not save raw --cloudflare-token. Save it to a local file and use --cloudflare-token-file <path>; start still accepts --cloudflare-token for a single launch.');
   }
-  const tunnel = optionValue(args, profile, 'tunnel', ['CODEXPRO_TUNNEL'], profile.tunnel ?? 'openai');
+  const tunnel = optionValue(args, profile, 'tunnel', ['DAWID_TUNNEL'], profile.tunnel ?? 'openai');
   if (!['openai', 'none', 'cloudflare', 'cloudflare-named', 'ngrok', 'tailscale'].includes(tunnel)) {
     throw new Error('--tunnel must be openai, none, cloudflare, cloudflare-named, ngrok, or tailscale');
   }
@@ -4456,22 +4453,22 @@ async function saveSettingsFromArgs(root, args, profile) {
   if (needsHostname && !hostname) {
     throw new Error('--hostname is required for ngrok, cloudflare-named, and tailscale settings.');
   }
-  const mode = optionValue(args, profile, 'mode', ['CODEXPRO_MODE'], profile.mode ?? 'agent');
+  const mode = optionValue(args, profile, 'mode', ['DAWID_MODE'], profile.mode ?? 'agent');
   if (!['agent', 'handoff', 'pro'].includes(mode)) {
     throw new Error('--mode must be agent, handoff, or pro');
   }
-  const toolMode = optionalChoice('tool-mode', optionValue(args, profile, 'toolMode', ['CODEXPRO_TOOL_MODE'], profile.toolMode ?? ''), ['minimal', 'standard', 'full']);
-  const widgetDomain = optionValue(args, profile, 'widgetDomain', ['CODEXPRO_WIDGET_DOMAIN'], profile.widgetDomain ?? '');
-  const port = normalizePort(optionValue(args, profile, 'port', ['CODEXPRO_PORT'], profile.port ?? '8787'));
+  const toolMode = optionalChoice('tool-mode', optionValue(args, profile, 'toolMode', ['DAWID_TOOL_MODE'], profile.toolMode ?? ''), ['minimal', 'standard', 'full']);
+  const widgetDomain = optionValue(args, profile, 'widgetDomain', ['DAWID_WIDGET_DOMAIN'], profile.widgetDomain ?? '');
+  const port = normalizePort(optionValue(args, profile, 'port', ['DAWID_PORT'], profile.port ?? '8799'));
   const bashTranscript = bashTranscriptOption(args, profile);
   const bashRuntime = bashRuntimeOption(args, profile);
   const bashExecutable = bashExecutableOption(args, profile);
   const gitExecutable = gitExecutableOption(args, profile);
   const codexSessions = codexSessionsOption(args, profile);
-  const codexDir = optionValue(args, profile, 'codexDir', ['CODEXPRO_CODEX_DIR'], profile.codexDir ?? '');
+  const codexDir = optionValue(args, profile, 'codexDir', ['DAWID_CODEX_DIR'], profile.codexDir ?? '');
   const { bashSession, requireBashSession } = bashSessionOptions(args, profile);
   const write = writeOption(args, profile, mode);
-  const bash = optionalChoice('bash', optionValue(args, profile, 'bash', ['CODEXPRO_BASH_MODE'], profile.bash ?? ''), ['off', 'safe', 'full']);
+  const bash = optionalChoice('bash', optionValue(args, profile, 'bash', ['DAWID_BASH_MODE'], profile.bash ?? ''), ['off', 'safe', 'full']);
   const tunnelName = tunnel === 'cloudflare-named' ? (args.tunnelName ?? profile.tunnelName ?? '') : '';
   const openaiTunnelId = tunnel === 'openai'
     ? validateOpenAiTunnelId(optionValue(args, profile, 'openaiTunnelId', ['CONTROL_PLANE_TUNNEL_ID'], ''))
@@ -4480,17 +4477,17 @@ async function saveSettingsFromArgs(root, args, profile) {
     ? resolveTunnelClient({ tunnelClient: optionValue(args, profile, 'tunnelClient', ['TUNNEL_CLIENT_BIN'], '') })
     : '';
   const ngrokConfig = tunnel === 'ngrok'
-    ? resolveConfigPath(root, optionValue(args, profile, 'ngrokConfig', ['NGROK_CONFIG', 'CODEXPRO_NGROK_CONFIG'], profile.tunnel === 'openai' ? profile.ngrokFallbackConfig ?? '' : ''))
+    ? resolveConfigPath(root, optionValue(args, profile, 'ngrokConfig', ['NGROK_CONFIG', 'DAWID_NGROK_CONFIG'], profile.tunnel === 'openai' ? profile.ngrokFallbackConfig ?? '' : ''))
     : '';
   const cloudflareConfig = tunnel === 'cloudflare-named'
-    ? resolveConfigPath(root, optionValue(args, profile, 'cloudflareConfig', ['CODEXPRO_CLOUDFLARE_CONFIG', 'CLOUDFLARE_TUNNEL_CONFIG'], ''))
+    ? resolveConfigPath(root, optionValue(args, profile, 'cloudflareConfig', ['DAWID_CLOUDFLARE_CONFIG', 'CLOUDFLARE_TUNNEL_CONFIG'], ''))
     : '';
   const cloudflareTokenFile = tunnel === 'cloudflare-named'
-    ? resolveConfigPath(root, optionValue(args, profile, 'cloudflareTokenFile', ['CODEXPRO_CLOUDFLARE_TUNNEL_TOKEN_FILE', 'CLOUDFLARE_TUNNEL_TOKEN_FILE'], ''))
+    ? resolveConfigPath(root, optionValue(args, profile, 'cloudflareTokenFile', ['DAWID_CLOUDFLARE_TUNNEL_TOKEN_FILE', 'CLOUDFLARE_TUNNEL_TOKEN_FILE'], ''))
     : '';
   const token = tunnel === 'none'
-    ? optionValue(args, profile, 'token', ['CODEXPRO_HTTP_TOKEN', 'CODEBASE_BRIDGE_HTTP_TOKEN'], profile.token ?? '')
-    : stableToken(optionValue(args, profile, 'token', ['CODEXPRO_HTTP_TOKEN', 'CODEBASE_BRIDGE_HTTP_TOKEN'], profile.token ?? ''));
+    ? optionValue(args, profile, 'token', ['DAWID_HTTP_TOKEN', 'CODEBASE_BRIDGE_HTTP_TOKEN'], profile.token ?? '')
+    : stableToken(optionValue(args, profile, 'token', ['DAWID_HTTP_TOKEN', 'CODEBASE_BRIDGE_HTTP_TOKEN'], profile.token ?? ''));
   const allowedRoots = configuredProjectRoots(root, args, profile);
   const ngrokFallbackHostname = tunnel === 'openai'
     ? (profile.tunnel === 'ngrok' ? profile.hostname : profile.ngrokFallbackHostname) ?? ''
@@ -4552,9 +4549,9 @@ async function runTrust(argv) {
     console.log('Usage: dawid trust status|hooks --root /path/to/repo');
     return;
   }
-  const root = realDir(args.root ?? process.env.CODEXPRO_ROOT ?? process.cwd());
+  const root = realDir(args.root ?? process.env.DAWID_ROOT ?? process.cwd());
   const trustModule = await import(pathToFileURL(path.join(projectRoot, 'dist', 'projectTrust.js')).href);
-  const trustDir = process.env.CODEXPRO_TRUST_DIR || undefined;
+  const trustDir = process.env.DAWID_TRUST_DIR || undefined;
   if (action === 'status') {
     const status = await trustModule.projectTrustStatus(root, undefined, trustDir);
     printBox('Dawid project trust', [
@@ -4601,7 +4598,7 @@ async function runSettings(argv) {
     usage();
     return;
   }
-  const root = realDir(args.root ?? process.env.CODEXPRO_ROOT ?? process.cwd());
+  const root = realDir(args.root ?? process.env.DAWID_ROOT ?? process.cwd());
   const profile = args.noProfile ? userDefaultProfile() : loadWorkspaceProfile(root);
 
   if (action === 'user-default') {
@@ -4883,7 +4880,7 @@ async function main() {
     subcommand = argv[0];
   }
   if (subcommand === 'openai-key') {
-    await runOpenAiKeyCommand({ homeDir: codexProHome(), argv: argv.slice(1) });
+    await runOpenAiKeyCommand({ homeDir: dawidHome(), argv: argv.slice(1) });
     return;
   }
   if (subcommand === 'trust') {
@@ -4911,10 +4908,10 @@ async function main() {
     return;
   }
   if (subcommand === 'pro-bundle' || subcommand === 'bundle') {
-    runHelperScript('pro-bundle.mjs', argv.slice(1));
+    runHelperScript('dawid-pro-bundle.mjs', argv.slice(1));
   }
   if (subcommand === 'pro-apply' || subcommand === 'apply') {
-    runHelperScript('pro-apply.mjs', argv.slice(1));
+    runHelperScript('dawid-pro-apply.mjs', argv.slice(1));
   }
   if (subcommand === 'install-cloudflared') {
     const installArgs = parseArgs(argv.slice(1));
@@ -4977,10 +4974,10 @@ async function main() {
     return;
   }
 
-  const root = realDir(args.root ?? process.env.CODEXPRO_ROOT ?? process.cwd());
+  const root = realDir(args.root ?? process.env.DAWID_ROOT ?? process.cwd());
   let profile = args.noProfile ? userDefaultProfile() : loadWorkspaceProfile(root);
   profile = await maybeConfigureFirstRun(root, args, profile);
-  if (!connectionTest && optionBool(args, profile, 'connectionTest', ['CODEXPRO_CONNECTION_TEST'], false)) {
+  if (!connectionTest && optionBool(args, profile, 'connectionTest', ['DAWID_CONNECTION_TEST'], false)) {
     connectionTest = true;
     args.mode = 'agent';
     args.toolMode = 'standard';
@@ -4996,14 +4993,14 @@ async function main() {
     if (summary) statusLine('ok', `${summary}. Future launches from this folder only need: dawid start`);
   }
 
-  const tunnel = optionValue(args, profile, 'tunnel', ['CODEXPRO_TUNNEL'], 'openai');
+  const tunnel = optionValue(args, profile, 'tunnel', ['DAWID_TUNNEL'], 'openai');
   if (!['openai', 'none', 'cloudflare', 'cloudflare-named', 'ngrok', 'tailscale'].includes(tunnel)) {
     throw new Error('--tunnel must be openai, none, cloudflare, cloudflare-named, ngrok, or tailscale');
   }
   const stableHostname = args.hostname
     ?? args.url
-    ?? process.env.CODEXPRO_PUBLIC_HOSTNAME
-    ?? process.env.CODEXPRO_HOSTNAME
+    ?? process.env.DAWID_PUBLIC_HOSTNAME
+    ?? process.env.DAWID_HOSTNAME
     ?? process.env.NGROK_DOMAIN
     ?? (tunnel === 'ngrok' && profile.tunnel === 'openai' ? profile.ngrokFallbackHostname : profile.hostname)
     ?? '';
@@ -5027,41 +5024,41 @@ async function main() {
   if (tunnel === 'openai' && !openaiRuntimeKey.reference) {
     throw new Error('OpenAI Secure MCP Tunnel needs a runtime API key. ' + openaiRuntimeKey.description + '. Run dawid openai-key save for secure persistence, or set CONTROL_PLANE_API_KEY/OPENAI_API_KEY for this launch.');
   }
-  const mode = optionValue(args, profile, 'mode', ['CODEXPRO_MODE'], 'agent');
+  const mode = optionValue(args, profile, 'mode', ['DAWID_MODE'], 'agent');
   if (!['agent', 'handoff', 'pro'].includes(mode)) {
     throw new Error('--mode must be agent, handoff, or pro');
   }
 
   const allowRoots = [root, ...configuredProjectRoots(root, args, profile)];
-  const host = optionValue(args, profile, 'host', ['CODEXPRO_HOST'], '127.0.0.1');
+  const host = optionValue(args, profile, 'host', ['DAWID_HOST'], '127.0.0.1');
   if (args.noAuth && (tunnel !== 'none' || !isLoopbackHost(host))) {
     throw new Error('--no-auth is only allowed with --tunnel none on a loopback host.');
   }
-  const port = String(optionValue(args, profile, 'port', ['CODEXPRO_PORT'], '8787'));
-  const bash = optionValue(args, profile, 'bash', ['CODEXPRO_BASH_MODE'], 'safe');
+  const port = String(optionValue(args, profile, 'port', ['DAWID_PORT'], '8799'));
+  const bash = optionValue(args, profile, 'bash', ['DAWID_BASH_MODE'], 'safe');
   const bashTranscript = bashTranscriptOption(args, profile);
   const bashRuntime = bashRuntimeOption(args, profile);
   const bashExecutable = bashExecutableOption(args, profile);
   const gitExecutable = gitExecutableOption(args, profile);
   const codexSessions = codexSessionsOption(args, profile);
-  const codexDir = resolveCodexDir(root, optionValue(args, profile, 'codexDir', ['CODEXPRO_CODEX_DIR'], ''));
+  const codexDir = resolveCodexDir(root, optionValue(args, profile, 'codexDir', ['DAWID_CODEX_DIR'], ''));
   const { bashSession, requireBashSession } = bashSessionOptions(args, profile);
   const write = writeOption(args, profile, mode);
-  const toolMode = optionValue(args, profile, 'toolMode', ['CODEXPRO_TOOL_MODE'], 'standard');
-  const widgetDomain = optionValue(args, profile, 'widgetDomain', ['CODEXPRO_WIDGET_DOMAIN'], 'https://rebel0789.github.io');
-  const toolCards = optionBool(args, profile, 'toolCards', ['CODEXPRO_TOOL_CARDS'], false);
-  const analysisEnabled = optionBool(args, profile, 'analysisEnabled', ['CODEXPRO_ANALYSIS'], true);
-  const artifactExportEnabled = optionBool(args, profile, 'artifactExportEnabled', ['CODEXPRO_ARTIFACT_EXPORT'], false);
-  const localServiceProbeEnabled = optionBool(args, profile, 'localServiceProbeEnabled', ['CODEXPRO_LOCAL_SERVICE_PROBE'], false);
-  const goalsEnabled = optionBool(args, profile, 'goalsEnabled', ['CODEXPRO_GOALS'], false);
-  const codeGraphEnabled = optionBool(args, profile, 'codeGraphEnabled', ['CODEXPRO_CODEGRAPH'], false);
-  const codeGraphExecutable = String(optionValue(args, profile, 'codeGraphExecutable', ['CODEXPRO_CODEGRAPH_EXECUTABLE'], '') ?? '').trim();
-  const codeGraphArgs = jsonArgsEnv(optionValue(args, profile, 'codeGraphArgs', ['CODEXPRO_CODEGRAPH_ARGS'], []));
-  const lspEnabled = optionBool(args, profile, 'lspEnabled', ['CODEXPRO_LSP'], false);
-  const lspExecutable = String(optionValue(args, profile, 'lspExecutable', ['CODEXPRO_LSP_EXECUTABLE'], '') ?? '').trim();
-  const lspArgs = jsonArgsEnv(optionValue(args, profile, 'lspArgs', ['CODEXPRO_LSP_ARGS'], []));
-  const allowGitPush = optionBool(args, profile, 'allowGitPush', ['CODEXPRO_ALLOW_GIT_PUSH'], false);
-  const inheritEnv = optionBool(args, profile, 'inheritEnv', ['CODEXPRO_INHERIT_ENV'], false);
+  const toolMode = optionValue(args, profile, 'toolMode', ['DAWID_TOOL_MODE'], 'standard');
+  const widgetDomain = optionValue(args, profile, 'widgetDomain', ['DAWID_WIDGET_DOMAIN'], 'https://rebel0789.github.io');
+  const toolCards = optionBool(args, profile, 'toolCards', ['DAWID_TOOL_CARDS'], false);
+  const analysisEnabled = optionBool(args, profile, 'analysisEnabled', ['DAWID_ANALYSIS'], true);
+  const artifactExportEnabled = optionBool(args, profile, 'artifactExportEnabled', ['DAWID_ARTIFACT_EXPORT'], false);
+  const localServiceProbeEnabled = optionBool(args, profile, 'localServiceProbeEnabled', ['DAWID_LOCAL_SERVICE_PROBE'], false);
+  const goalsEnabled = optionBool(args, profile, 'goalsEnabled', ['DAWID_GOALS'], false);
+  const codeGraphEnabled = optionBool(args, profile, 'codeGraphEnabled', ['DAWID_CODEGRAPH'], false);
+  const codeGraphExecutable = String(optionValue(args, profile, 'codeGraphExecutable', ['DAWID_CODEGRAPH_EXECUTABLE'], '') ?? '').trim();
+  const codeGraphArgs = jsonArgsEnv(optionValue(args, profile, 'codeGraphArgs', ['DAWID_CODEGRAPH_ARGS'], []));
+  const lspEnabled = optionBool(args, profile, 'lspEnabled', ['DAWID_LSP'], false);
+  const lspExecutable = String(optionValue(args, profile, 'lspExecutable', ['DAWID_LSP_EXECUTABLE'], '') ?? '').trim();
+  const lspArgs = jsonArgsEnv(optionValue(args, profile, 'lspArgs', ['DAWID_LSP_ARGS'], []));
+  const allowGitPush = optionBool(args, profile, 'allowGitPush', ['DAWID_ALLOW_GIT_PUSH'], false);
+  const inheritEnv = optionBool(args, profile, 'inheritEnv', ['DAWID_INHERIT_ENV'], false);
   validateChoice('bash', bash, ['off', 'safe', 'full']);
   validateChoice('write', write, ['off', 'handoff', 'workspace']);
   validateChoice('tool-mode', toolMode, ['minimal', 'standard', 'full']);
@@ -5071,52 +5068,52 @@ async function main() {
     ? ''
     : args.tokenFile
       ? readTokenFile(args.tokenFile)
-      : optionValue(args, profile, 'token', ['CODEXPRO_HTTP_TOKEN', 'CODEBASE_BRIDGE_HTTP_TOKEN'], '');
+      : optionValue(args, profile, 'token', ['DAWID_HTTP_TOKEN', 'CODEBASE_BRIDGE_HTTP_TOKEN'], '');
   if (!token && !args.noAuth) token = stableToken();
 
   const serverEnv = {
     ...process.env,
-    CODEXPRO_ROOT: root,
-    CODEXPRO_ALLOWED_ROOTS: allowRoots.join(path.delimiter),
-    CODEXPRO_HOST: host,
-    CODEXPRO_PORT: port,
-    CODEXPRO_BASH_MODE: bash,
-    CODEXPRO_BASH_TRANSCRIPT: bashTranscript,
-    CODEXPRO_BASH_RUNTIME: bashRuntime,
-    CODEXPRO_BASH_EXECUTABLE: bashExecutable,
-    CODEXPRO_GIT_EXECUTABLE: gitExecutable,
-    CODEXPRO_BASH_SESSION_ID: bashSession,
-    CODEXPRO_REQUIRE_BASH_SESSION: requireBashSession ? '1' : '0',
-    CODEXPRO_CODEX_SESSIONS: codexSessions,
-    CODEXPRO_WRITE_MODE: write,
-    CODEXPRO_TOOL_MODE: toolMode,
-    CODEXPRO_WIDGET_DOMAIN: widgetDomain,
-    CODEXPRO_TOOL_CARDS: toolCards ? '1' : '0',
-    CODEXPRO_CONNECTION_TEST: connectionTest ? '1' : '0',
-    CODEXPRO_ANALYSIS: analysisEnabled ? '1' : '0',
-    CODEXPRO_ARTIFACT_EXPORT: artifactExportEnabled ? '1' : '0',
-    CODEXPRO_LOCAL_SERVICE_PROBE: localServiceProbeEnabled ? '1' : '0',
-    CODEXPRO_GOALS: goalsEnabled ? '1' : '0',
-    CODEXPRO_CODEGRAPH: codeGraphEnabled ? '1' : '0',
-    CODEXPRO_CODEGRAPH_ARGS: codeGraphArgs,
-    CODEXPRO_LSP: lspEnabled ? '1' : '0',
-    CODEXPRO_LSP_ARGS: lspArgs,
-    CODEXPRO_ALLOW_GIT_PUSH: allowGitPush ? '1' : '0',
-    CODEXPRO_INHERIT_ENV: inheritEnv ? '1' : '0',
-    CODEXPRO_MODE: mode,
-    CODEXPRO_TUNNEL: tunnel,
-    CODEXPRO_TUNNEL_MODE: tunnel === 'none' ? '0' : '1',
-    CODEXPRO_ALLOW_NO_HTTP_TOKEN: args.noAuth ? '1' : '0'
+    DAWID_ROOT: root,
+    DAWID_ALLOWED_ROOTS: allowRoots.join(path.delimiter),
+    DAWID_HOST: host,
+    DAWID_PORT: port,
+    DAWID_BASH_MODE: bash,
+    DAWID_BASH_TRANSCRIPT: bashTranscript,
+    DAWID_BASH_RUNTIME: bashRuntime,
+    DAWID_BASH_EXECUTABLE: bashExecutable,
+    DAWID_GIT_EXECUTABLE: gitExecutable,
+    DAWID_BASH_SESSION_ID: bashSession,
+    DAWID_REQUIRE_BASH_SESSION: requireBashSession ? '1' : '0',
+    DAWID_CODEX_SESSIONS: codexSessions,
+    DAWID_WRITE_MODE: write,
+    DAWID_TOOL_MODE: toolMode,
+    DAWID_WIDGET_DOMAIN: widgetDomain,
+    DAWID_TOOL_CARDS: toolCards ? '1' : '0',
+    DAWID_CONNECTION_TEST: connectionTest ? '1' : '0',
+    DAWID_ANALYSIS: analysisEnabled ? '1' : '0',
+    DAWID_ARTIFACT_EXPORT: artifactExportEnabled ? '1' : '0',
+    DAWID_LOCAL_SERVICE_PROBE: localServiceProbeEnabled ? '1' : '0',
+    DAWID_GOALS: goalsEnabled ? '1' : '0',
+    DAWID_CODEGRAPH: codeGraphEnabled ? '1' : '0',
+    DAWID_CODEGRAPH_ARGS: codeGraphArgs,
+    DAWID_LSP: lspEnabled ? '1' : '0',
+    DAWID_LSP_ARGS: lspArgs,
+    DAWID_ALLOW_GIT_PUSH: allowGitPush ? '1' : '0',
+    DAWID_INHERIT_ENV: inheritEnv ? '1' : '0',
+    DAWID_MODE: mode,
+    DAWID_TUNNEL: tunnel,
+    DAWID_TUNNEL_MODE: tunnel === 'none' ? '0' : '1',
+    DAWID_ALLOW_NO_HTTP_TOKEN: args.noAuth ? '1' : '0'
   };
-  if (codexDir) serverEnv.CODEXPRO_CODEX_DIR = codexDir;
-  if (codeGraphExecutable) serverEnv.CODEXPRO_CODEGRAPH_EXECUTABLE = codeGraphExecutable;
-  else delete serverEnv.CODEXPRO_CODEGRAPH_EXECUTABLE;
-  if (lspExecutable) serverEnv.CODEXPRO_LSP_EXECUTABLE = lspExecutable;
-  else delete serverEnv.CODEXPRO_LSP_EXECUTABLE;
-  if (args.logRequests || process.env.CODEXPRO_LOG_REQUESTS === '1') serverEnv.CODEXPRO_LOG_REQUESTS = '1';
-  if (args.allowHome) serverEnv.CODEXPRO_ALLOW_HOME = '1';
-  if (token) serverEnv.CODEXPRO_HTTP_TOKEN = token;
-  else delete serverEnv.CODEXPRO_HTTP_TOKEN;
+  if (codexDir) serverEnv.DAWID_CODEX_DIR = codexDir;
+  if (codeGraphExecutable) serverEnv.DAWID_CODEGRAPH_EXECUTABLE = codeGraphExecutable;
+  else delete serverEnv.DAWID_CODEGRAPH_EXECUTABLE;
+  if (lspExecutable) serverEnv.DAWID_LSP_EXECUTABLE = lspExecutable;
+  else delete serverEnv.DAWID_LSP_EXECUTABLE;
+  if (args.logRequests || process.env.DAWID_LOG_REQUESTS === '1') serverEnv.DAWID_LOG_REQUESTS = '1';
+  if (args.allowHome) serverEnv.DAWID_ALLOW_HOME = '1';
+  if (token) serverEnv.DAWID_HTTP_TOKEN = token;
+  else delete serverEnv.DAWID_HTTP_TOKEN;
 
   if (args.printEnv) {
     console.log(JSON.stringify(redactEnvObject(serverEnv), null, 2));
@@ -5155,7 +5152,7 @@ async function main() {
     )
   ]);
 
-  const verboseLogs = Boolean(args.logRequests || process.env.CODEXPRO_LOG_REQUESTS === '1');
+  const verboseLogs = Boolean(args.logRequests || process.env.DAWID_LOG_REQUESTS === '1');
   statusLine('wait', 'Starting local MCP server');
   const server = spawnLogged('codexpro', process.execPath, [httpPath], { cwd: projectRoot, env: serverEnv, verbose: verboseLogs });
   let cloudflared;
@@ -5240,14 +5237,14 @@ async function main() {
         '--control-plane.tunnel-id', openaiTunnelId,
         '--control-plane.api-key', openaiRuntimeKey.reference,
         '--mcp.server-url', `channel=main,url=${localBase}/mcp`,
-        '--mcp.extra-headers', 'Authorization: env:CODEXPRO_TUNNEL_MCP_AUTH_HEADER',
-        '--mcp.discovery-extra-headers', 'Authorization: env:CODEXPRO_TUNNEL_MCP_AUTH_HEADER',
+        '--mcp.extra-headers', 'Authorization: env:DAWID_TUNNEL_MCP_AUTH_HEADER',
+        '--mcp.discovery-extra-headers', 'Authorization: env:DAWID_TUNNEL_MCP_AUTH_HEADER',
         '--mcp.connection-max-ttl', OPENAI_TUNNEL_CONNECTION_MAX_TTL,
         '--health.listen-addr', '127.0.0.1:0',
         '--health.url-file', healthUrlFile
       ];
-      const tunnelEnv = { ...process.env, CODEXPRO_TUNNEL_MCP_AUTH_HEADER: `Bearer ${token}` };
-      delete tunnelEnv.CODEXPRO_HTTP_TOKEN;
+      const tunnelEnv = { ...process.env, DAWID_TUNNEL_MCP_AUTH_HEADER: `Bearer ${token}` };
+      delete tunnelEnv.DAWID_HTTP_TOKEN;
       delete tunnelEnv.CODEBASE_BRIDGE_HTTP_TOKEN;
       const tunnelChild = spawnLogged('tunnel-client', tunnelClientPath, tunnelArgs, { cwd: root, env: tunnelEnv, verbose: verboseLogs });
       tunnelChild.once('exit', cleanupHealth);
@@ -5485,10 +5482,10 @@ async function main() {
   }
 
   const publicBase = publicBaseFromHostname(stableHostname);
-  const tunnelName = optionValue(args, profile, 'tunnelName', ['CLOUDFLARE_TUNNEL_NAME', 'CODEXPRO_TUNNEL_NAME'], '');
-  const cloudflareConfig = resolveConfigPath(root, optionValue(args, profile, 'cloudflareConfig', ['CLOUDFLARE_TUNNEL_CONFIG', 'CODEXPRO_CLOUDFLARE_CONFIG'], ''));
-  const cloudflareTokenFile = resolveConfigPath(root, optionValue(args, profile, 'cloudflareTokenFile', ['CLOUDFLARE_TUNNEL_TOKEN_FILE', 'CODEXPRO_CLOUDFLARE_TUNNEL_TOKEN_FILE'], ''));
-  const cloudflareToken = optionValue(args, profile, 'cloudflareToken', ['CLOUDFLARE_TUNNEL_TOKEN', 'CODEXPRO_CLOUDFLARE_TUNNEL_TOKEN'], '');
+  const tunnelName = optionValue(args, profile, 'tunnelName', ['CLOUDFLARE_TUNNEL_NAME', 'DAWID_TUNNEL_NAME'], '');
+  const cloudflareConfig = resolveConfigPath(root, optionValue(args, profile, 'cloudflareConfig', ['CLOUDFLARE_TUNNEL_CONFIG', 'DAWID_CLOUDFLARE_CONFIG'], ''));
+  const cloudflareTokenFile = resolveConfigPath(root, optionValue(args, profile, 'cloudflareTokenFile', ['CLOUDFLARE_TUNNEL_TOKEN_FILE', 'DAWID_CLOUDFLARE_TUNNEL_TOKEN_FILE'], ''));
+  const cloudflareToken = optionValue(args, profile, 'cloudflareToken', ['CLOUDFLARE_TUNNEL_TOKEN', 'DAWID_CLOUDFLARE_TUNNEL_TOKEN'], '');
 
   const cloudflaredArgs = ['tunnel'];
   if (cloudflareConfig) {
@@ -5557,7 +5554,7 @@ main().catch((error) => {
   cleanupChildren();
   const message = error instanceof Error ? error.message : String(error);
   console.error(`Error: ${message}`);
-  if (process.env.CODEXPRO_DEBUG === '1' && error instanceof Error && error.stack) {
+  if (process.env.DAWID_DEBUG === '1' && error instanceof Error && error.stack) {
     console.error(error.stack);
   }
   process.exit(1);

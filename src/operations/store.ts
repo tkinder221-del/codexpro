@@ -1,3 +1,4 @@
+import { productDataDir } from "../productRuntime.js";
 import fs from "node:fs";
 import fsp from "node:fs/promises";
 import os from "node:os";
@@ -80,7 +81,7 @@ export class OperationStore {
   readonly maxReceipts: number;
 
   constructor(options: OperationStoreOptions = {}) {
-    this.baseDir = path.resolve(options.baseDir ?? path.join(os.homedir(), ".codexpro", "operations"));
+    this.baseDir = path.resolve(options.baseDir ?? productDataDir("operations"));
     this.maxReceipts = Math.max(8, Math.min(2048, Math.floor(options.maxReceipts ?? DEFAULT_RECEIPTS)));
   }
 

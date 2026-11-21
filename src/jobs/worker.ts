@@ -1,3 +1,4 @@
+import { productEnv } from "../productRuntime.js";
 import type { CodexProConfig } from "../config.js";
 import { boundedJobText, hashWorkerNonce, normalizeJobProgress, sanitizeJobResult, type JobRecord } from "./types.js";
 import { JobStore } from "./store.js";
@@ -38,9 +39,9 @@ async function waitForWorkerClaim(store: JobStore, id: string, nonceHash: string
 }export async function runStructuredJobWorker(executor: StructuredJobWorkerExecutor): Promise<void> {
   const jobDir = arg("--job-dir");
   const id = arg("--job-id");
-  const rawNonce = String(process.env.CODEXPRO_JOB_WORKER_NONCE ?? "");
+  const rawNonce = String(productEnv("JOB_WORKER_NONCE") ?? "");
   const nonceHash = hashWorkerNonce(rawNonce);
-  delete process.env.CODEXPRO_JOB_WORKER_NONCE;
+  delete process.env[process.env.DAWID_PRODUCT === "1" ? "DAWID_JOB_WORKER_NONCE" : "CODEXPRO_JOB_WORKER_NONCE"];
   const store = new JobStore({ baseDir: jobDir });
   let record = await waitForWorkerClaim(store, id, nonceHash);
   const startKey = record.worker?.startKey;
