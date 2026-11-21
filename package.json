@@ -1,7 +1,7 @@
 {
-  "name": "codexpro-full",
+  "name": "dawid",
   "version": "0.34.2",
-  "description": "CodexPro Full: PracticalSwan's local MCP bridge for full ChatGPT coding workflows on explicitly allowed repos.",
+  "description": "Dawid: standalone local MCP development bridge, independently installed alongside CodexPro.",
   "type": "module",
   "license": "MIT",
   "repository": {
@@ -49,6 +49,7 @@
     "docs/images",
     "scripts",
     "README.md",
+    "README_DAWID.md",
     "GETTING_STARTED.md",
     "FEATURES.md",
     "README_ZH.md",
@@ -70,13 +71,13 @@
     "access": "public"
   },
   "bin": {
-    "codexpro": "scripts/codexpro.mjs",
-    "codexpro-mcp": "dist/stdio.js",
-    "codexpro-mcp-http": "dist/http.js"
+    "dawid": "scripts/dawid.mjs",
+    "dawid-mcp": "scripts/dawid-mcp.mjs",
+    "dawid-mcp-http": "scripts/dawid-mcp-http.mjs"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "prepack": "npm run build && node scripts/write-build-metadata.mjs",
+    "prepack": "npm run build && node scripts/prepare-dawid.mjs && node scripts/write-build-metadata.mjs",
     "prepublishOnly": "node scripts/release-guard.mjs",
     "start": "node dist/stdio.js",
     "start:stdio": "node dist/stdio.js",
@@ -87,23 +88,24 @@
     "stress": "node scripts/stress.mjs",
     "analysis:smoke": "npm run build && node scripts/analysis-smoke.mjs",
     "analysis:cli-smoke": "npm run build && node scripts/analysis-cli-smoke.mjs",
-    "doctor": "node scripts/codexpro.mjs doctor",
-    "connect": "node scripts/codexpro.mjs",
-    "connect:setup": "node scripts/codexpro.mjs setup",
-    "connect:local": "node scripts/codexpro.mjs --tunnel none",
-    "connect:cloudflare": "node scripts/codexpro.mjs --tunnel cloudflare",
-    "connect:chatgpt": "node scripts/codexpro.mjs --tunnel openai",
-    "connect:openai": "node scripts/codexpro.mjs --tunnel openai",
-    "connect:stable": "node scripts/codexpro.mjs --tunnel cloudflare-named",
-    "connect:ngrok": "node scripts/codexpro.mjs ngrok",
-    "connect:tailscale": "node scripts/codexpro.mjs tailscale",
+    "doctor": "node scripts/dawid.mjs doctor",
+    "connect": "node scripts/dawid.mjs",
+    "connect:setup": "node scripts/dawid.mjs setup",
+    "connect:local": "node scripts/dawid.mjs --tunnel none",
+    "connect:cloudflare": "node scripts/dawid.mjs --tunnel cloudflare",
+    "connect:chatgpt": "node scripts/dawid.mjs --tunnel openai",
+    "connect:openai": "node scripts/dawid.mjs --tunnel openai",
+    "connect:stable": "node scripts/dawid.mjs --tunnel cloudflare-named",
+    "connect:ngrok": "node scripts/dawid.mjs ngrok",
+    "connect:tailscale": "node scripts/dawid.mjs tailscale",
     "pro:bundle": "node scripts/pro-bundle.mjs",
     "pro:apply": "node scripts/pro-apply.mjs",
     "release:guard": "node scripts/release-guard.mjs",
     "release:pack": "node scripts/release-pack.mjs",
     "package:smoke": "node scripts/package-install-smoke.mjs",
     "release:check": "npm run release:guard && npm run build && npm run smoke && npm run stress && npm audit --audit-level=high && npm run release:pack && npm run package:smoke",
-    "release:publish": "node scripts/release-publish.mjs"
+    "release:publish": "node scripts/release-publish.mjs",
+    "dawid:prepare": "node scripts/prepare-dawid.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/client": "^2.0.0",

@@ -44,7 +44,7 @@ try {
     fail(`Unexpected tarball filename: ${tarball.filename ?? "(missing)"}.`);
   }
   const packedFiles = (tarball.files ?? []).map((entry) => String(entry.path ?? "").replaceAll("\\", "/"));
-  const requiredRuntimeFiles = ["dist/stdio.js", "dist/http.js", "scripts/codexpro.mjs", "README.md", "LICENSE"];
+  const requiredRuntimeFiles = ["dist/stdio.js", "dist/http.js", "scripts/dawid.mjs", "scripts/dawid-env.mjs", "scripts/dawid-mcp.mjs", "scripts/dawid-mcp-http.mjs", "README.md", "LICENSE"];
   const missingRuntimeFiles = requiredRuntimeFiles.filter((file) => !packedFiles.includes(file));
   if (missingRuntimeFiles.length) {
     fail(`Runtime files are missing from the tarball: ${missingRuntimeFiles.join(", ")}.`);

@@ -53,7 +53,7 @@ try {
   const manifest = JSON.parse(readFileSync(join(packageDir, "package.json"), "utf8"));
   assert.equal(manifest.version, release.version);
 
-  for (const command of ["codexpro", "codexpro-mcp", "codexpro-mcp-http"]) {
+  for (const command of ["dawid", "dawid-mcp", "dawid-mcp-http"]) {
     const entrypoint = manifest.bin?.[command];
     assert.equal(typeof entrypoint, "string", `Missing ${command} package entrypoint.`);
     const result = spawnSync(process.execPath, [resolve(packageDir, entrypoint), "--version"], {

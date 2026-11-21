@@ -1,3 +1,12 @@
+ # Dawid — niezależna dystrybucja MCP
+
+Instalacja: `npm install -g E:\workspace\dawid\dawid-0.34.2.tgz`.
+CLI: `dawid`, `dawid-mcp`, `dawid-mcp-http`.
+Domyślne dane: `%LOCALAPPDATA%\CodexPro-Dawid`. Domyślny port: `8799`.
+Wszystkie szczegóły: [README_DAWID.md](README_DAWID.md).
+
+Poniżej zachowano historyczny opis projektu źródłowego i informacje o autorach.
+
 <p align="center">
   <img src="docs/favicon.svg" width="72" height="72" alt="CodexPro Full logo">
 </p>

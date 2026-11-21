@@ -2099,11 +2099,19 @@ async function main(): Promise<void> {
   pruneTimer.unref();
 
   app.get("/", (_req, res) => {
-    res.type("html").send(onboardingPage(config));
+    const page = onboardingPage(config);
+    res.type("html").send(process.env.DAWID_PRODUCT === "1"
+      ? page.replaceAll("CodexPro Full", "Dawid").replaceAll("CodexPro", "Dawid")
+        .replaceAll("codexpro start", "dawid start").replaceAll("codexpro setup", "dawid setup")
+      : page);
   });
 
   app.get("/setup", (_req, res) => {
-    res.type("html").send(onboardingPage(config));
+    const page = onboardingPage(config);
+    res.type("html").send(process.env.DAWID_PRODUCT === "1"
+      ? page.replaceAll("CodexPro Full", "Dawid").replaceAll("CodexPro", "Dawid")
+        .replaceAll("codexpro start", "dawid start").replaceAll("codexpro setup", "dawid setup")
+      : page);
   });
 
   app.get("/healthz", (_req, res) => {

@@ -58,4 +58,4 @@ jobs:
             "${{ steps.pack.outputs.file }}.sha256" \
             --verify-tag \
             --generate-notes \
-            --title "CodexPro Full ${GITHUB_REF_NAME#v}"
+            --title "Dawid ${GITHUB_REF_NAME#v}"
