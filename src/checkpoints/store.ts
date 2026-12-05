@@ -1,3 +1,4 @@
+import { productDataDir } from "../productRuntime.js";
 import fsp from "node:fs/promises";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
@@ -19,7 +20,7 @@ export class CheckpointStore {
   readonly maxCheckpoints: number;
   readonly maxBytes: number;
   constructor(options: Partial<CheckpointStoreOptions> = {}) {
-    this.baseDir = path.resolve(options.baseDir ?? path.join(process.env.HOME ?? process.env.USERPROFILE ?? ".", ".codexpro", "checkpoints"));
+    this.baseDir = path.resolve(options.baseDir ?? productDataDir("checkpoints"));
     this.maxCheckpoints = Math.max(8, Math.min(2048, Math.floor(options.maxCheckpoints ?? 256)));
     this.maxBytes = Math.max(64_000, Math.min(200_000_000, Math.floor(options.maxBytes ?? 20_000_000)));
   }

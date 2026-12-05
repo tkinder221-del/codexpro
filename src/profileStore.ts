@@ -1,3 +1,5 @@
+import { productHome } from "./productRuntime.js";
+import { productEnv } from "./productRuntime.js";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
@@ -90,10 +92,7 @@ export interface RuntimeConnection {
   inheritEnv?: boolean;
 }
 
-export function codexProHome(): string {
-  const customHome = process.env.CODEXPRO_HOME;
-  return customHome ? path.resolve(expandHome(customHome)) : path.join(os.homedir(), ".codexpro");
-}
+export function codexProHome(): string { return productHome(); }
 
 function userProbePreference(): boolean {
   try {

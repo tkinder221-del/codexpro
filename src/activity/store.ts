@@ -1,3 +1,4 @@
+import { productDataDir } from "../productRuntime.js";
 ﻿import fsp from "node:fs/promises";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
@@ -52,7 +53,7 @@ export class ActivityStore {
   readonly maxRecords: number;
   readonly maxBytes: number;
   constructor(options: Partial<ActivityStoreOptions> = {}) {
-    this.baseDir = path.resolve(options.baseDir ?? path.join(process.env.HOME ?? process.env.USERPROFILE ?? ".", ".codexpro", "activity"));
+    this.baseDir = path.resolve(options.baseDir ?? productDataDir("activity"));
     this.maxRecords = Math.max(2, Math.min(20_000, Math.floor(options.maxRecords ?? 2000)));
     this.maxBytes = Math.max(4096, Math.min(50_000_000, Math.floor(options.maxBytes ?? 2_000_000)));
   }

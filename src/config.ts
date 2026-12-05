@@ -1,3 +1,4 @@
+import { productEnv, productDataDir, isDawidRuntime } from "./productRuntime.js";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -377,12 +378,12 @@ function optionalCommand(value: string | undefined, label: string): string | und
 
 export function loadConfig(argv = process.argv.slice(2)): CodexProConfig {
   const args = parseArgs(argv);
-  if (process.env.CODEXPRO_SYNC_CALL_DEADLINE_MODE !== undefined || process.env.CODEXPRO_SYNC_CALL_DEADLINE_MS !== undefined) {
+  if (productEnv("SYNC_CALL_DEADLINE_MODE") !== undefined || productEnv("SYNC_CALL_DEADLINE_MS") !== undefined) {
     throw new Error("CODEXPRO_SYNC_CALL_DEADLINE_* was removed in 0.34.0; unset those variables. Per-operation safety timeouts remain available.");
   }
 
   const rootFromArgs = typeof args.root === "string" ? args.root : undefined;
-  const root = rootFromArgs ?? process.env.CODEXPRO_ROOT ?? process.env.CODEBASE_BRIDGE_REPO_ROOT ?? process.cwd();
+  const root = rootFromArgs ?? productEnv("ROOT") ?? process.env.CODEBASE_BRIDGE_REPO_ROOT ?? process.cwd();
   const defaultRoot = toRealDir(root);
 
   const allowRootArgs = Array.isArray(args["allow-root"])
@@ -391,11 +392,11 @@ export function loadConfig(argv = process.argv.slice(2)): CodexProConfig {
       ? [args["allow-root"]]
       : [];
   const envAllowedRoots = [
-    ...splitRoots(process.env.CODEXPRO_ALLOWED_ROOTS),
+    ...splitRoots(productEnv("ALLOWED_ROOTS")),
     ...splitRoots(process.env.CODEBASE_BRIDGE_ALLOWED_ROOTS)
   ];
 
-  const allowHome = process.env.CODEXPRO_ALLOW_HOME === "1" || args["allow-home"] === true;
+  const allowHome = productEnv("ALLOW_HOME") === "1" || args["allow-home"] === true;
   const requestedAllowed = [defaultRoot, ...allowRootArgs, ...envAllowedRoots, ...(allowHome ? [os.homedir()] : [])];
   const allowedRoots = [...new Set(requestedAllowed.map(toRealDir))];
 
@@ -425,126 +426,126 @@ export function loadConfig(argv = process.argv.slice(2)): CodexProConfig {
         ? args["tool-cards"]
         : undefined;
   const localServiceProbeArg = args["local-service-probe"] === true ? "true" : typeof args["local-service-probe"] === "string" ? args["local-service-probe"] : undefined;
-  const extraBlockedGlobs = splitList(process.env.CODEXPRO_BLOCKED_GLOBS, ",");
-  const host = hostArg ?? process.env.CODEXPRO_HOST ?? process.env.HOST ?? "127.0.0.1";
-  const authToken = process.env.CODEXPRO_HTTP_TOKEN ?? process.env.CODEBASE_BRIDGE_HTTP_TOKEN;
+  const extraBlockedGlobs = splitList(productEnv("BLOCKED_GLOBS"), ",");
+  const host = hostArg ?? productEnv("HOST") ?? process.env.HOST ?? "127.0.0.1";
+  const authToken = productEnv("HTTP_TOKEN") ?? process.env.CODEBASE_BRIDGE_HTTP_TOKEN;
   if (authToken && Buffer.byteLength(authToken, "utf8") < MIN_HTTP_TOKEN_BYTES) {
     throw new Error(
       `CODEXPRO_HTTP_TOKEN must be at least ${MIN_HTTP_TOKEN_BYTES} bytes. ` +
       "Use `codexpro start` to generate a strong token."
     );
   }
-  const allowNoToken = boolFrom(process.env.CODEXPRO_ALLOW_NO_HTTP_TOKEN, false) && isLoopbackHost(host);
+  const allowNoToken = boolFrom(productEnv("ALLOW_NO_HTTP_TOKEN"), false) && isLoopbackHost(host);
   const requireHttpToken =
     (!authToken && !allowNoToken) ||
-    boolFrom(process.env.CODEXPRO_REQUIRE_HTTP_TOKEN, false) ||
-    boolFrom(process.env.CODEXPRO_TUNNEL_MODE, false) ||
+    boolFrom(productEnv("REQUIRE_HTTP_TOKEN"), false) ||
+    boolFrom(productEnv("TUNNEL_MODE"), false) ||
     (!isLoopbackHost(host) && !allowNoToken);
-  const bashSessionId = bashSessionIdFrom(bashSessionArg ?? process.env.CODEXPRO_BASH_SESSION_ID);
-  const requireBashSession = boolFrom(requireBashSessionArg ?? process.env.CODEXPRO_REQUIRE_BASH_SESSION, false);
+  const bashSessionId = bashSessionIdFrom(bashSessionArg ?? productEnv("BASH_SESSION_ID"));
+  const requireBashSession = boolFrom(requireBashSessionArg ?? productEnv("REQUIRE_BASH_SESSION"), false);
   if (requireBashSession && !bashSessionId) {
     throw new Error("CODEXPRO_REQUIRE_BASH_SESSION requires CODEXPRO_BASH_SESSION_ID or --bash-session.");
   }
-  const executionBackend = executionBackendFrom(process.env.CODEXPRO_EXECUTION_BACKEND);
-  const dockerImage = dockerImageFrom(process.env.CODEXPRO_DOCKER_IMAGE);
+  const executionBackend = executionBackendFrom(productEnv("EXECUTION_BACKEND"));
+  const dockerImage = dockerImageFrom(productEnv("DOCKER_IMAGE"));
   if (executionBackend === "docker" && !dockerImage) {
     throw new Error("CODEXPRO_EXECUTION_BACKEND=docker requires CODEXPRO_DOCKER_IMAGE for an already-local image.");
   }
-  const maxReadBytes = numberFrom(process.env.CODEXPRO_MAX_READ_BYTES, 180_000, 4_000, 2_000_000);
-  const maxOutputBytes = numberFrom(process.env.CODEXPRO_MAX_OUTPUT_BYTES, 120_000, 4_000, 2_000_000);
+  const maxReadBytes = numberFrom(productEnv("MAX_READ_BYTES"), 180_000, 4_000, 2_000_000);
+  const maxOutputBytes = numberFrom(productEnv("MAX_OUTPUT_BYTES"), 120_000, 4_000, 2_000_000);
   const maxBashObservedOutputBytes = Math.max(
     maxOutputBytes + 1,
-    numberFrom(process.env.CODEXPRO_MAX_BASH_OBSERVED_OUTPUT_BYTES, 16_000_000, 64_000, 500_000_000)
+    numberFrom(productEnv("MAX_BASH_OBSERVED_OUTPUT_BYTES"), 16_000_000, 64_000, 500_000_000)
   );
   return {
     defaultRoot,
     allowedRoots,
     host,
-    port: numberFrom(portArg ?? process.env.CODEXPRO_PORT ?? process.env.PORT, 8787, 1, 65535),
-    widgetDomain: widgetDomainFrom(widgetDomainArg ?? process.env.CODEXPRO_WIDGET_DOMAIN),
+    port: numberFrom(portArg ?? productEnv("PORT") ?? process.env.PORT, isDawidRuntime() ? 8799 : 8787, 1, 65535),
+    widgetDomain: widgetDomainFrom(widgetDomainArg ?? productEnv("WIDGET_DOMAIN")),
     authToken,
     requireHttpToken,
-    bashMode: bashModeFrom(bashArg ?? process.env.CODEXPRO_BASH_MODE),
-    bashRuntime: bashRuntimeFrom(bashRuntimeArg ?? process.env.CODEXPRO_BASH_RUNTIME),
-    bashExecutable: bashExecutableFrom(bashExecutableArg ?? process.env.CODEXPRO_BASH_EXECUTABLE),
-    gitExecutable: gitExecutableFrom(gitExecutableArg ?? process.env.CODEXPRO_GIT_EXECUTABLE),
+    bashMode: bashModeFrom(bashArg ?? productEnv("BASH_MODE")),
+    bashRuntime: bashRuntimeFrom(bashRuntimeArg ?? productEnv("BASH_RUNTIME")),
+    bashExecutable: bashExecutableFrom(bashExecutableArg ?? productEnv("BASH_EXECUTABLE")),
+    gitExecutable: gitExecutableFrom(gitExecutableArg ?? productEnv("GIT_EXECUTABLE")),
     executionBackend,
-    dockerExecutable: dockerExecutableFrom(process.env.CODEXPRO_DOCKER_EXECUTABLE),
+    dockerExecutable: dockerExecutableFrom(productEnv("DOCKER_EXECUTABLE")),
     dockerImage,
-    dockerMemoryMb: numberFrom(process.env.CODEXPRO_DOCKER_MEMORY_MB, 512, 64, 32_768),
-    dockerCpus: decimalFrom(process.env.CODEXPRO_DOCKER_CPUS, 1, 0.1, 32),
-    dockerPidsLimit: numberFrom(process.env.CODEXPRO_DOCKER_PIDS_LIMIT, 256, 16, 4_096),
-    bashTranscript: bashTranscriptFrom(bashTranscriptArg ?? process.env.CODEXPRO_BASH_TRANSCRIPT),
+    dockerMemoryMb: numberFrom(productEnv("DOCKER_MEMORY_MB"), 512, 64, 32_768),
+    dockerCpus: decimalFrom(productEnv("DOCKER_CPUS"), 1, 0.1, 32),
+    dockerPidsLimit: numberFrom(productEnv("DOCKER_PIDS_LIMIT"), 256, 16, 4_096),
+    bashTranscript: bashTranscriptFrom(bashTranscriptArg ?? productEnv("BASH_TRANSCRIPT")),
     bashSessionId,
     requireBashSession,
-    codexSessions: codexSessionsFrom(codexSessionsArg ?? process.env.CODEXPRO_CODEX_SESSIONS),
-    codexDir: expandHome(codexDirArg || process.env.CODEXPRO_CODEX_DIR || path.join(os.homedir(), ".codex")),
-    writeMode: writeModeFrom(writeArg ?? process.env.CODEXPRO_WRITE_MODE),
-    toolMode: toolModeFrom(toolModeArg ?? process.env.CODEXPRO_TOOL_MODE),
-    exposeAbsolutePaths: boolFrom(process.env.CODEXPRO_EXPOSE_ABSOLUTE_PATHS, false),
-    inheritEnv: process.env.CODEXPRO_INHERIT_ENV === "1",
+    codexSessions: codexSessionsFrom(codexSessionsArg ?? productEnv("CODEX_SESSIONS")),
+    codexDir: expandHome(codexDirArg || productEnv("CODEX_DIR") || path.join(os.homedir(), ".codex")),
+    writeMode: writeModeFrom(writeArg ?? productEnv("WRITE_MODE")),
+    toolMode: toolModeFrom(toolModeArg ?? productEnv("TOOL_MODE")),
+    exposeAbsolutePaths: boolFrom(productEnv("EXPOSE_ABSOLUTE_PATHS"), false),
+    inheritEnv: productEnv("INHERIT_ENV") === "1",
     maxReadBytes,
-    maxWriteBytes: numberFrom(process.env.CODEXPRO_MAX_WRITE_BYTES, 1_000_000, 1_000, 10_000_000),
+    maxWriteBytes: numberFrom(productEnv("MAX_WRITE_BYTES"), 1_000_000, 1_000, 10_000_000),
     maxOutputBytes,
     maxBashObservedOutputBytes,
     // Default hard cap is 10 minutes. Operators can raise up to 15 minutes.
-    maxBashTimeoutMs: numberFrom(process.env.CODEXPRO_MAX_BASH_TIMEOUT_MS, 600_000, 1_000, 900_000),
-    maxWorkspaceProcesses: numberFrom(process.env.CODEXPRO_MAX_WORKSPACE_PROCESSES, 8, 1, 64),
-    maxProcessOutputBytes: numberFrom(process.env.CODEXPRO_MAX_PROCESS_OUTPUT_BYTES, 2_000_000, 64_000, 64_000_000),
-    maxProcessReadBytes: numberFrom(process.env.CODEXPRO_MAX_PROCESS_READ_BYTES, 120_000, 4_000, 2_000_000),
-    maxCheckOutputBytes: numberFrom(process.env.CODEXPRO_MAX_CHECK_OUTPUT_BYTES, maxOutputBytes, 4_000, 2_000_000),
-    maxImportBytes: numberFrom(process.env.CODEXPRO_MAX_IMPORT_BYTES, 5_000_000, 1_000, 50_000_000),
-    maxSearchResults: numberFrom(process.env.CODEXPRO_MAX_SEARCH_RESULTS, 200, 5, 2_000),
-    maxHttpSessions: numberFrom(process.env.CODEXPRO_MAX_HTTP_SESSIONS, 128, 1, 512),
-    httpSessionTtlMs: numberFrom(process.env.CODEXPRO_HTTP_SESSION_TTL_MS, 30 * 60_000, 60_000, 24 * 60 * 60_000),
-    maxOperationBytes: numberFrom(process.env.CODEXPRO_MAX_OPERATION_BYTES, 20_000_000, 1_000, 200_000_000),
-    maxOperationFiles: numberFrom(process.env.CODEXPRO_MAX_OPERATION_FILES, 128, 1, 2_048),
-    maxOperationDurationMs: numberFrom(process.env.CODEXPRO_MAX_OPERATION_DURATION_MS, 600_000, 1_000, 900_000),
-    maxOperationReceipts: numberFrom(process.env.CODEXPRO_MAX_OPERATION_RECEIPTS, 256, 8, 2_048),
-    operationDir: expandHome(process.env.CODEXPRO_OPERATION_DIR || path.join(os.homedir(), ".codexpro", "operations")),
-    checkpointDir: expandHome(process.env.CODEXPRO_CHECKPOINT_DIR || path.join(os.homedir(), ".codexpro", "checkpoints")),
-    activityDir: expandHome(process.env.CODEXPRO_ACTIVITY_DIR || path.join(os.homedir(), ".codexpro", "activity")),
-    maxActivityRecords: numberFrom(process.env.CODEXPRO_MAX_ACTIVITY_RECORDS, 2000, 16, 20_000),
-    maxActivityBytes: numberFrom(process.env.CODEXPRO_MAX_ACTIVITY_BYTES, 2_000_000, 4096, 50_000_000),
-    projectTrustDir: expandHome(process.env.CODEXPRO_TRUST_DIR || path.join(os.homedir(), ".codexpro", "trust")),
-    hookTimeoutMs: numberFrom(process.env.CODEXPRO_HOOK_TIMEOUT_MS, 5_000, 100, 30_000),
-    hookMaxOutputBytes: numberFrom(process.env.CODEXPRO_HOOK_MAX_OUTPUT_BYTES, 64_000, 1_024, 1_000_000),
+    maxBashTimeoutMs: numberFrom(productEnv("MAX_BASH_TIMEOUT_MS"), 600_000, 1_000, 900_000),
+    maxWorkspaceProcesses: numberFrom(productEnv("MAX_WORKSPACE_PROCESSES"), 8, 1, 64),
+    maxProcessOutputBytes: numberFrom(productEnv("MAX_PROCESS_OUTPUT_BYTES"), 2_000_000, 64_000, 64_000_000),
+    maxProcessReadBytes: numberFrom(productEnv("MAX_PROCESS_READ_BYTES"), 120_000, 4_000, 2_000_000),
+    maxCheckOutputBytes: numberFrom(productEnv("MAX_CHECK_OUTPUT_BYTES"), maxOutputBytes, 4_000, 2_000_000),
+    maxImportBytes: numberFrom(productEnv("MAX_IMPORT_BYTES"), 5_000_000, 1_000, 50_000_000),
+    maxSearchResults: numberFrom(productEnv("MAX_SEARCH_RESULTS"), 200, 5, 2_000),
+    maxHttpSessions: numberFrom(productEnv("MAX_HTTP_SESSIONS"), 128, 1, 512),
+    httpSessionTtlMs: numberFrom(productEnv("HTTP_SESSION_TTL_MS"), 30 * 60_000, 60_000, 24 * 60 * 60_000),
+    maxOperationBytes: numberFrom(productEnv("MAX_OPERATION_BYTES"), 20_000_000, 1_000, 200_000_000),
+    maxOperationFiles: numberFrom(productEnv("MAX_OPERATION_FILES"), 128, 1, 2_048),
+    maxOperationDurationMs: numberFrom(productEnv("MAX_OPERATION_DURATION_MS"), 600_000, 1_000, 900_000),
+    maxOperationReceipts: numberFrom(productEnv("MAX_OPERATION_RECEIPTS"), 256, 8, 2_048),
+    operationDir: expandHome(productEnv("OPERATION_DIR") || productDataDir("operations")),
+    checkpointDir: expandHome(productEnv("CHECKPOINT_DIR") || productDataDir("checkpoints")),
+    activityDir: expandHome(productEnv("ACTIVITY_DIR") || productDataDir("activity")),
+    maxActivityRecords: numberFrom(productEnv("MAX_ACTIVITY_RECORDS"), 2000, 16, 20_000),
+    maxActivityBytes: numberFrom(productEnv("MAX_ACTIVITY_BYTES"), 2_000_000, 4096, 50_000_000),
+    projectTrustDir: expandHome(productEnv("TRUST_DIR") || productDataDir("trust")),
+    hookTimeoutMs: numberFrom(productEnv("HOOK_TIMEOUT_MS"), 5_000, 100, 30_000),
+    hookMaxOutputBytes: numberFrom(productEnv("HOOK_MAX_OUTPUT_BYTES"), 64_000, 1_024, 1_000_000),
     blockedGlobs: [...DEFAULT_BLOCKED_GLOBS, ...extraBlockedGlobs],
-    contextDir: contextDirFrom(process.env.CODEXPRO_CONTEXT_DIR),
-    toolCards: boolFrom(toolCardsArg ?? process.env.CODEXPRO_TOOL_CARDS, false),
-    connectionTest: boolFrom(process.env.CODEXPRO_CONNECTION_TEST, false),
-    allowGitPush: boolFrom(process.env.CODEXPRO_ALLOW_GIT_PUSH, false),
-    codeGraphEnabled: boolFrom(process.env.CODEXPRO_CODEGRAPH, false),
-    codeGraphExecutable: optionalCommand(process.env.CODEXPRO_CODEGRAPH_EXECUTABLE, "CODEXPRO_CODEGRAPH_EXECUTABLE"),
-    codeGraphArgs: jsonStringArrayFrom(process.env.CODEXPRO_CODEGRAPH_ARGS, "CODEXPRO_CODEGRAPH_ARGS"),
-    codeGraphMaxStaleMs: numberFrom(process.env.CODEXPRO_CODEGRAPH_MAX_STALE_MS, 15 * 60_000, 1_000, 7 * 24 * 60 * 60_000),
-    lspEnabled: boolFrom(process.env.CODEXPRO_LSP, false),
-    lspExecutable: optionalCommand(process.env.CODEXPRO_LSP_EXECUTABLE, "CODEXPRO_LSP_EXECUTABLE"),
-    lspArgs: jsonStringArrayFrom(process.env.CODEXPRO_LSP_ARGS, "CODEXPRO_LSP_ARGS"),
-    lspTimeoutMs: numberFrom(process.env.CODEXPRO_LSP_TIMEOUT_MS, 5_000, 500, 60_000),
-    maxArchiveCompressedBytes: numberFrom(process.env.CODEXPRO_MAX_ARCHIVE_COMPRESSED_BYTES, 50_000_000, 64_000, 500_000_000),
-    maxArchiveEntries: numberFrom(process.env.CODEXPRO_MAX_ARCHIVE_ENTRIES, 1_024, 1, 10_000),
-    maxArchiveExpandedBytes: numberFrom(process.env.CODEXPRO_MAX_ARCHIVE_EXPANDED_BYTES, 100_000_000, 64_000, 1_000_000_000),
-    maxArchiveCompressionRatio: numberFrom(process.env.CODEXPRO_MAX_ARCHIVE_COMPRESSION_RATIO, 100, 1, 10_000),
-    maxDocumentBytes: numberFrom(process.env.CODEXPRO_MAX_DOCUMENT_BYTES, 20_000_000, 4_000, 200_000_000),
-    maxDocumentOutputBytes: numberFrom(process.env.CODEXPRO_MAX_DOCUMENT_OUTPUT_BYTES, maxReadBytes, 1_000, 2_000_000),
-    artifactExportEnabled: boolFrom(process.env.CODEXPRO_ARTIFACT_EXPORT, false),
-    localServiceProbeEnabled: boolFrom(localServiceProbeArg ?? process.env.CODEXPRO_LOCAL_SERVICE_PROBE, false),
-    maxExportBytes: numberFrom(process.env.CODEXPRO_MAX_EXPORT_BYTES, 5_000_000, 1_000, 50_000_000),
-    goalsEnabled: boolFrom(process.env.CODEXPRO_GOALS, false),
-    goalDir: expandHome(process.env.CODEXPRO_GOAL_DIR || path.join(os.homedir(), ".codexpro", "goals")),
-    jobDir: expandHome(process.env.CODEXPRO_JOB_DIR || path.join(os.homedir(), ".codexpro", "jobs")),
-    batchDir: expandHome(process.env.CODEXPRO_BATCH_DIR || path.join(os.homedir(), ".codexpro", "batches")),
-    maxGoals: numberFrom(process.env.CODEXPRO_MAX_GOALS, 128, 1, 1024),
-    maxGoalTasks: numberFrom(process.env.CODEXPRO_MAX_GOAL_TASKS, 64, 1, 256),
-    maxGoalWorkers: numberFrom(process.env.CODEXPRO_MAX_GOAL_WORKERS, 4, 1, 8),
-    analysisEnabled: boolFrom(process.env.CODEXPRO_ANALYSIS, true),
+    contextDir: contextDirFrom(productEnv("CONTEXT_DIR")),
+    toolCards: boolFrom(toolCardsArg ?? productEnv("TOOL_CARDS"), false),
+    connectionTest: boolFrom(productEnv("CONNECTION_TEST"), false),
+    allowGitPush: boolFrom(productEnv("ALLOW_GIT_PUSH"), false),
+    codeGraphEnabled: boolFrom(productEnv("CODEGRAPH"), false),
+    codeGraphExecutable: optionalCommand(productEnv("CODEGRAPH_EXECUTABLE"), "CODEXPRO_CODEGRAPH_EXECUTABLE"),
+    codeGraphArgs: jsonStringArrayFrom(productEnv("CODEGRAPH_ARGS"), "CODEXPRO_CODEGRAPH_ARGS"),
+    codeGraphMaxStaleMs: numberFrom(productEnv("CODEGRAPH_MAX_STALE_MS"), 15 * 60_000, 1_000, 7 * 24 * 60 * 60_000),
+    lspEnabled: boolFrom(productEnv("LSP"), false),
+    lspExecutable: optionalCommand(productEnv("LSP_EXECUTABLE"), "CODEXPRO_LSP_EXECUTABLE"),
+    lspArgs: jsonStringArrayFrom(productEnv("LSP_ARGS"), "CODEXPRO_LSP_ARGS"),
+    lspTimeoutMs: numberFrom(productEnv("LSP_TIMEOUT_MS"), 5_000, 500, 60_000),
+    maxArchiveCompressedBytes: numberFrom(productEnv("MAX_ARCHIVE_COMPRESSED_BYTES"), 50_000_000, 64_000, 500_000_000),
+    maxArchiveEntries: numberFrom(productEnv("MAX_ARCHIVE_ENTRIES"), 1_024, 1, 10_000),
+    maxArchiveExpandedBytes: numberFrom(productEnv("MAX_ARCHIVE_EXPANDED_BYTES"), 100_000_000, 64_000, 1_000_000_000),
+    maxArchiveCompressionRatio: numberFrom(productEnv("MAX_ARCHIVE_COMPRESSION_RATIO"), 100, 1, 10_000),
+    maxDocumentBytes: numberFrom(productEnv("MAX_DOCUMENT_BYTES"), 20_000_000, 4_000, 200_000_000),
+    maxDocumentOutputBytes: numberFrom(productEnv("MAX_DOCUMENT_OUTPUT_BYTES"), maxReadBytes, 1_000, 2_000_000),
+    artifactExportEnabled: boolFrom(productEnv("ARTIFACT_EXPORT"), false),
+    localServiceProbeEnabled: boolFrom(localServiceProbeArg ?? productEnv("LOCAL_SERVICE_PROBE"), false),
+    maxExportBytes: numberFrom(productEnv("MAX_EXPORT_BYTES"), 5_000_000, 1_000, 50_000_000),
+    goalsEnabled: boolFrom(productEnv("GOALS"), false),
+    goalDir: expandHome(productEnv("GOAL_DIR") || productDataDir("goals")),
+    jobDir: expandHome(productEnv("JOB_DIR") || productDataDir("jobs")),
+    batchDir: expandHome(productEnv("BATCH_DIR") || productDataDir("batches")),
+    maxGoals: numberFrom(productEnv("MAX_GOALS"), 128, 1, 1024),
+    maxGoalTasks: numberFrom(productEnv("MAX_GOAL_TASKS"), 64, 1, 256),
+    maxGoalWorkers: numberFrom(productEnv("MAX_GOAL_WORKERS"), 4, 1, 8),
+    analysisEnabled: boolFrom(productEnv("ANALYSIS"), true),
     analysisLimits: {
-      maxInventoryFiles: numberFrom(process.env.CODEXPRO_ANALYSIS_MAX_INVENTORY_FILES, DEFAULT_ANALYSIS_LIMITS.maxInventoryFiles, 100, 100_000),
-      maxAnalyzedFiles: numberFrom(process.env.CODEXPRO_ANALYSIS_MAX_ANALYZED_FILES, DEFAULT_ANALYSIS_LIMITS.maxAnalyzedFiles, 10, 50_000),
-      maxScannedBytes: numberFrom(process.env.CODEXPRO_ANALYSIS_MAX_SCANNED_BYTES, DEFAULT_ANALYSIS_LIMITS.maxScannedBytes, 1_000_000, 512 * 1024 * 1024),
-      maxSymbols: numberFrom(process.env.CODEXPRO_ANALYSIS_MAX_SYMBOLS, DEFAULT_ANALYSIS_LIMITS.maxSymbols, 100, 1_000_000),
-      maxRelationships: numberFrom(process.env.CODEXPRO_ANALYSIS_MAX_RELATIONSHIPS, DEFAULT_ANALYSIS_LIMITS.maxRelationships, 100, 2_000_000)
+      maxInventoryFiles: numberFrom(productEnv("ANALYSIS_MAX_INVENTORY_FILES"), DEFAULT_ANALYSIS_LIMITS.maxInventoryFiles, 100, 100_000),
+      maxAnalyzedFiles: numberFrom(productEnv("ANALYSIS_MAX_ANALYZED_FILES"), DEFAULT_ANALYSIS_LIMITS.maxAnalyzedFiles, 10, 50_000),
+      maxScannedBytes: numberFrom(productEnv("ANALYSIS_MAX_SCANNED_BYTES"), DEFAULT_ANALYSIS_LIMITS.maxScannedBytes, 1_000_000, 512 * 1024 * 1024),
+      maxSymbols: numberFrom(productEnv("ANALYSIS_MAX_SYMBOLS"), DEFAULT_ANALYSIS_LIMITS.maxSymbols, 100, 1_000_000),
+      maxRelationships: numberFrom(productEnv("ANALYSIS_MAX_RELATIONSHIPS"), DEFAULT_ANALYSIS_LIMITS.maxRelationships, 100, 2_000_000)
     },
   };
 }

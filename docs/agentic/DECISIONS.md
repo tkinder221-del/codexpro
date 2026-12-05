@@ -120,3 +120,7 @@
 **Why:** The old budget coupled an unverified host timing assumption to verification, batches, operator profiles and model tool selection.
 **Compatibility:** Legacy deadline options and environment variables give actionable retirement errors. Legacy saved profile deadline fields do not affect runtime and are omitted on subsequent saves; archives remain historical evidence.
 **Revisit only if:** A new interoperable negotiated host timing contract exists and is independently verified.
+
+
+## Proposed Dawid Documentation Engine decisions
+See [ADR register](../documentation-engine/ADR.md). Proposals do not supersede existing security/network restrictions; no new architecture approval inferred.

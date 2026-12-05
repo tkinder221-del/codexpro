@@ -1,3 +1,4 @@
+import { isDawidRuntime } from "./productRuntime.js";
 import { createHash, randomBytes } from "node:crypto";
 import dns from "node:dns/promises";
 import fs from "node:fs";
@@ -64,7 +65,7 @@ function splitHosts(raw: string | undefined): string[] {
 }
 
 export function importAllowedHosts(env: NodeJS.ProcessEnv = process.env): string[] {
-  return [...new Set([...DEFAULT_ALLOWED_IMPORT_HOSTS, ...splitHosts(env.CODEXPRO_IMPORT_ALLOWED_HOSTS)])];
+  return [...new Set([...DEFAULT_ALLOWED_IMPORT_HOSTS, ...splitHosts(env[isDawidRuntime() ? "DAWID_IMPORT_ALLOWED_HOSTS" : "CODEXPRO_IMPORT_ALLOWED_HOSTS"])])];
 }
 
 export function parseAttachmentFileReference(value: unknown): AttachmentFileReference {
@@ -135,7 +136,7 @@ export async function assertSafeImportUrl(
   }
   const host = parsed.hostname.toLowerCase();
   if (!host) throw new CodexProError("Attachment download_url is missing a hostname.");
-  const allowLoopback = options.allowLoopback ?? boolFrom((options.env ?? process.env).CODEXPRO_IMPORT_ALLOW_LOOPBACK, false);
+  const allowLoopback = options.allowLoopback ?? boolFrom((options.env ?? process.env)[isDawidRuntime() ? "DAWID_IMPORT_ALLOW_LOOPBACK" : "CODEXPRO_IMPORT_ALLOW_LOOPBACK"], false);
   const allowedHosts = options.allowedHosts ?? importAllowedHosts(options.env);
   const isLoopbackHost = host === "localhost" || host === "127.0.0.1" || host === "::1";
   if (isLoopbackHost) {
@@ -336,7 +337,7 @@ export async function importAttachmentFile(
   const overwrite = options.overwrite === true;
   const resolved = guard.resolve(workspace, destination, { forWrite: true });
   const maxBytes = config.maxImportBytes;
-  const allowLoopback = boolFrom(env.CODEXPRO_IMPORT_ALLOW_LOOPBACK, false);
+  const allowLoopback = boolFrom(env[isDawidRuntime() ? "DAWID_IMPORT_ALLOW_LOOPBACK" : "CODEXPRO_IMPORT_ALLOW_LOOPBACK"], false);
   const allowedHosts = importAllowedHosts(env);
 
   let tempPath = "";

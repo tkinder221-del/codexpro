@@ -1,3 +1,4 @@
+import { productDataDir } from "./productRuntime.js";
 import os from "node:os";
 import path from "node:path";
 import fsp from "node:fs/promises";
@@ -19,7 +20,7 @@ interface TrustRecord {
   trustedAt: string;
 }
 
-function defaultTrustDir(): string { return path.join(os.homedir(), ".codexpro", "trust"); }
+function defaultTrustDir(): string { return productDataDir("trust"); }
 function rootKey(root: string): string { return createHash("sha256").update(root).digest("hex").slice(0, 32); }
 function recordPath(root: string, trustDir: string): string { return path.join(trustDir, `${rootKey(root)}.json`); }
 

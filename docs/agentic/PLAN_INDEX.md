@@ -102,3 +102,7 @@ Plans 38–46 shipped in GitHub Release v0.33.0 from commit `97cb4fb36a75eb345b8
 ## Proposed: Codex-config MCP interoperability (2026-11-15)
 
 A new opt-in downstream MCP bridge is proposed for Codex-configured servers. **Planning only**, no runtime integration or release yet. The implementation/security acceptance criteria and operator approval gate are in [the plan](../superpowers/plans/2026-11-15-codex-mcp-interop.md). Default off; no Codex CLI; preserve tunnel/runtime and existing authorized workspace boundaries.
+
+
+## Proposed: PRD-DAWID-DPE-001 (Dawid fork)
+[PRD](../documentation-engine/PRD.md) · [Backlog](../documentation-engine/BACKLOG.md) · [ADR](../documentation-engine/ADR.md) · [Traceability](../documentation-engine/TRACEABILITY.md). Partial pagination core verified; all other work proposed. DPE-000 approval gate precedes new network/store/scheduler architecture. No release claim.

@@ -242,6 +242,9 @@ const safeInitialize = await client.request('initialize', {
   clientInfo: { name: 'codexpro-smoke', version: '0.1.0' }
 });
 client.notify('notifications/initialized');
+if (safeInitialize.serverInfo?.name !== 'Dawid' || !safeInitialize.instructions?.includes('"dawid"')) {
+  throw new Error('MCP initialize must advertise Dawid and its ChatGPT invocation cue.');
+}
 if (safeInitialize.serverInfo?.version !== pkg.version) throw new Error(`MCP serverInfo version drifted from package version: ${JSON.stringify(safeInitialize.serverInfo)}`);
 if (!safeInitialize.instructions?.includes('allowlisted verification commands') || safeInitialize.instructions?.includes('Full Bash access is enabled')) {
   throw new Error(`safe Bash instructions were not mode-appropriate: ${safeInitialize.instructions}`);
@@ -350,6 +353,7 @@ await cardClient.request('initialize', {
 cardClient.notify('notifications/initialized');
 const cardTools = await cardClient.request('tools/list', {});
 const cardRenderToolNames = new Set([
+  'help',
   'open_current_workspace',
   'open_workspace',
   'workspace_snapshot',
@@ -362,7 +366,7 @@ const cardRenderToolNames = new Set([
 ]);
 for (const tool of cardTools.tools) {
   const meta = tool._meta ?? {};
-  const hasCard = meta.ui?.resourceUri === toolCardUri && meta['openai/outputTemplate'] === toolCardUri;
+  const hasCard = (meta.ui?.resourceUri === toolCardUri && meta['openai/outputTemplate'] === toolCardUri) || (tool.name === 'help' && meta.ui?.resourceUri === 'ui://widget/dawid-help-v1.html' && meta['openai/outputTemplate'] === 'ui://widget/dawid-help-v1.html');
   const hasStatus = Boolean(meta['openai/toolInvocation/invoking'] || meta['openai/toolInvocation/invoked']);
   const shouldRenderCard = cardRenderToolNames.has(tool.name);
   if (hasCard !== shouldRenderCard || hasStatus !== shouldRenderCard) {
@@ -589,12 +593,18 @@ if (!selfTest.structuredContent.bash_runtime?.runtime || !selfTest.structuredCon
 const snapshotAlias = await client.request('tools/call', {
   name: 'workspace_snapshot',
   arguments: {
+    include_recovery: true,
     workspace_id: current.structuredContent.workspace_id,
     max_depth: 1,
     max_files: 20,
     include_skills: false
   }
 });
+if (!Array.isArray(snapshotAlias.structuredContent.recovery?.recent_operations) ||
+    !Array.isArray(snapshotAlias.structuredContent.recovery?.recent_jobs) ||
+    !Array.isArray(snapshotAlias.structuredContent.recovery?.needs_reconciliation)) {
+  throw new Error('workspace_snapshot omitted bounded, read-only recovery summary');
+}
 if (!snapshotAlias.structuredContent.tree) {
   throw new Error('workspace_snapshot did not accept max_files alias or return a tree');
 }

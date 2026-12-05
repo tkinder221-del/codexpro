@@ -1,3 +1,4 @@
+import { isDawidRuntime } from "./productRuntime.js";
 import fs from "node:fs/promises";
 import path from "node:path";
 import type { Workspace } from "./guard.js";
@@ -11,7 +12,7 @@ function safeTask(task: string): string {
   return t;
 }
 function paths(root: string) {
-  return { skills: path.join(root, ".agents", "skills"), history: path.join(root, ".codexpro", "skill-usage.jsonl") };
+  return { skills: path.join(root, ".agents", "skills"), history: path.join(root, isDawidRuntime() ? ".dawid" : ".codexpro", "skill-usage.jsonl") };
 }
 async function history(root: string): Promise<Array<{task:string;skill:string;outcome:string;at:string}>> {
   const file = paths(root).history;

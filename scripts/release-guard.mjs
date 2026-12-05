@@ -2,7 +2,7 @@ import { readFileSync, realpathSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-export const CODEXPRO_PACKAGE = "codexpro-full";
+export const CODEXPRO_PACKAGE = "dawid";
 export const CODEXPRO_REPOSITORY = "git+https://github.com/tkinder221-del/codexpro.git";
 export const CODEXPRO_ROOT = realpathSync(resolve(dirname(fileURLToPath(import.meta.url)), ".."));
 
@@ -40,7 +40,7 @@ export function assertCodexProReleaseEnvironment({ cwd = process.cwd(), env = pr
     throw new Error(`Expected package name ${CODEXPRO_PACKAGE}; found ${packageJson.name ?? "(missing)"}.`);
   }
   if (packageJson.repository?.url !== CODEXPRO_REPOSITORY) {
-    throw new Error("CodexPro repository metadata does not match the canonical release repository.");
+    throw new Error("Dawid repository metadata does not match the canonical release repository.");
   }
   if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(packageJson.version ?? "")) {
     throw new Error("CodexPro package.json has an invalid release version.");
