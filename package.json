@@ -65,7 +65,7 @@
     "dawid-mcp-http": "scripts/dawid-mcp-http.mjs"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json && npm run build:help-widget",
+    "build": "tsc -p tsconfig.json && npm run build:help-widget && node scripts/check-help-widget-asset.mjs",
     "prepack": "npm run build && node scripts/write-build-metadata.mjs",
     "prepublishOnly": "node scripts/release-guard.mjs",
     "start": "node scripts/dawid-mcp.mjs",
@@ -98,7 +98,6 @@
   },
   "dependencies": {
     "@modelcontextprotocol/client": "^2.0.0",
-    "@modelcontextprotocol/ext-apps": "^2.0.4",
     "@modelcontextprotocol/node": "^2.1.2",
     "@modelcontextprotocol/server": "^2.0.0",
     "chardet": "^2.2.0",
@@ -108,6 +107,7 @@
     "zod": "^4.5.4"
   },
   "devDependencies": {
+    "@modelcontextprotocol/ext-apps": "^2.0.4",
     "@types/express": "^5.0.3",
     "@types/node": "^24.0.0",
     "esbuild": "^0.28.2",
