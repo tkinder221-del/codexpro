@@ -4920,10 +4920,10 @@ async function main() {
     return;
   }
   if (subcommand === 'pro-bundle' || subcommand === 'bundle') {
-    runHelperScript('vps-pro-bundle.mjs', argv.slice(1));
+    runHelperScript('dawid-pro-bundle.mjs', argv.slice(1));
   }
   if (subcommand === 'pro-apply' || subcommand === 'apply') {
-    runHelperScript('vps-pro-apply.mjs', argv.slice(1));
+    runHelperScript('dawid-pro-apply.mjs', argv.slice(1));
   }
   if (subcommand === 'install-cloudflared') {
     const installArgs = parseArgs(argv.slice(1));
