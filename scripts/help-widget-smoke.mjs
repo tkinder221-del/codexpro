@@ -18,7 +18,7 @@ const payload={structuredContent:{help_catalog:true,topic:'Znajdź błąd',recom
   {name:'edit',label:'Edytuj',description:'Zmiana pliku',category:'Git',example:'{path:"a"}'},
   {name:'bad',label:'<img src=x onerror=alert(1)>',description:'unsafe',category:'Git',example:'<script>'}
 ]}};
-let copied='';let executed=0;const window={openai:{theme:'dark',toolOutput:payload,sendFollowUpMessage(){executed++}},listeners:new Map(),addEventListener(name,fn){this.listeners.set(name,fn)}};
+let copied='';let executed=0;const window={openai:{theme:'dark',toolOutput:payload,sendFollowUpMessage(){executed++}},listeners:new Map(),addEventListener(name,fn){const old=this.listeners.get(name);this.listeners.set(name,old?(event=>{old(event);fn(event)}):fn)}};
 const navigator={clipboard:{async writeText(value){copied=value}}};
 const messages=[];window.parent={postMessage:(payload)=>messages.push(payload)};
 new Function('window','document','navigator',source)(window,document,navigator);
