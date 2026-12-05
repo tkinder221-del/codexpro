@@ -8,6 +8,12 @@ Scope: this repository and all descendants.
 3. Use `docs/agentic/PLAN_INDEX.md` as the roadmap/status source of truth. For implementation, read the selected plan/spec in full. Plans 38?48 are released and verified in v0.34.0; optional Plan 48 metadata changes were omitted without measured real-host evidence. Preserve their security and runtime boundaries during maintenance.
 4. Recover Git status/branch/remotes/upstream, touched paths/tests, relevant external state, and whether a CodexPro runtime is already running before mutation.
 
+## Complete-task workflow
+- Carry an authorized task through orientation, relevant skill selection, implementation, verification and reporting without asking to continue ordinary in-scope steps.
+- Treat skills as reference material. Use other MCP plugins only through host-connected authorized tools; discovered server names do not grant access.
+- Ask only for essential missing input, approval explicitly required by a boundary, or a genuine blocker. Never assume runtime restart, publishing, destructive actions or cross-service data transfer are approved.
+- If blocked, finish safe independent steps and report exact remaining actions. Advisory plans are not executed actions.
+
 ## Development rules
 - Keep CodexPro a local MCP bridge for explicitly allowed workspaces. Preserve PathGuard, authentication, redaction, policy, project-trust, and capability gates.
 - Prefer deep modules with small interfaces. Keep `src/server.ts` focused on registration/orchestration and reuse existing architecture/dependencies before adding tools, stores, state machines, or packages.

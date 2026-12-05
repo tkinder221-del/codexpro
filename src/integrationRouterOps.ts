@@ -52,6 +52,22 @@ async function history(root:string){
     return (await fs.readFile(file,"utf8")).split("\n").filter(Boolean).slice(-500).flatMap(line=>{try{const v=JSON.parse(line);return typeof v.task==="string"&&Array.isArray(v.integrations)?[v]:[]}catch{return []}});
   }catch(e){if((e as NodeJS.ErrnoException).code==="ENOENT")return [];throw e;}
 }
+export function completeTaskWorkflow() {
+  return {
+      mode:"complete_authorized_task",
+      stages:[
+        {id:"orient",action:"Inspect workspace instructions, current state, scope and constraints"},
+        {id:"route",action:"Select and load relevant skills; discover host-connected plugins separately"},
+        {id:"execute",action:"Perform every authorized task step using available tools; do not stop after planning"},
+        {id:"verify",action:"Run proportionate checks and repair failures within authorized scope"},
+        {id:"deliver",action:"Report completed work, evidence, remaining blockers and any required user action"}
+      ],
+      continuation:"Continue through stages without requesting permission already granted for the task.",
+      ask_only_when:["Essential task input is missing","A specific action requires explicit user approval","An external service or capability is unavailable and no safe alternative exists"],
+      boundaries:["Never execute plugin tools from discovered server names alone","Never bypass host permissions or workspace policy","Never start or restart the operator runtime","Never claim unverified completion"]
+    };
+}
+
 export async function integrationPlan(config:CodexProConfig,workspace:Workspace,task:string){
   const clean=validate(task,300);
   const inv=await codexproInventory(config,workspace,{includeGlobalSkills:false,includeMcpServers:true,maxSkills:1});
@@ -68,7 +84,9 @@ export async function integrationPlan(config:CodexProConfig,workspace:Workspace,
   const nativeConfigured = inv.mcpServers.some(s => s.name === "node_repl" && s.source === "user codex config");
   return {task:clean,discovered_server_count:inv.mcpServers.length,recommended:matches,history_entries:logs.length,
     native_codex: await nativeCodexDiagnostics(nativeConfigured),
-    execution:"not_executed",guidance:"Only discovered MCP server names are suggested. A server name is not a connection or authorization. Use the host's separately connected plugin tools to execute steps, and record only verified outcomes. Do not forward credentials or cross-service private data without authorization."};
+    execution:"not_executed",
+    workflow:completeTaskWorkflow(),
+    guidance:"Read-only workflow plan. The host must execute permitted steps through its own tools. Locally discovered MCP names do not prove host connection or authorization. Never forward credentials or cross-service private data without authorization."};
 }
 export async function integrationRecord(config:CodexProConfig,workspace:Workspace,task:string,integrations:string[],outcome:"success"|"partial"|"failure"){
   const clean=validate(task,300);
