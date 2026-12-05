@@ -24,18 +24,29 @@ async function history(root: string): Promise<Array<{task:string;skill:string;ou
     });
   } catch(e) { if ((e as NodeJS.ErrnoException).code==="ENOENT") return []; throw e; }
 }
-export async function selectSkill(workspace: Workspace, task: string) {
+const STOPWORDS = new Set(["the","and","for","with","from","that","this","use","using","all","each","other","review","task","tasks","plugin","plugins","skill","skills","mcp","please","help","can","you","oraz","dla","jak","aby","czy","sie","się","inne","innych","wszystkie","uzyj","użyj","zadanie","zadania","pluginy","skille","sprawdz","sprawdź","dodaj","chce","chcę"]);
+function taskTokens(value: string): string[] {
+  return [...new Set((value.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []).filter(token => !STOPWORDS.has(token)))];
+}
+export async function selectSkill(workspace: Workspace, task: string, autoLoad = false) {
   const t=safeTask(task).toLowerCase();
   const skills=await discoverSkillInventory(workspace,{includeGlobal:true,maxSkills:300});
   const logs=await history(workspace.root);
-  const tokens=new Set(t.match(/[\p{L}\p{N}]{3,}/gu)??[]);
+  const tokens=taskTokens(t);
   const ranked=skills.map(skill=>{
-    const label=(skill.name+" "+(skill.description??"")).toLowerCase();
-    const matched=[...tokens].filter(token=>label.includes(token));
-    const previous=logs.filter(l=>l.skill===skill.name && l.outcome==="success" && [...tokens].some(token=>l.task.toLowerCase().includes(token)));
-    return {...skill,score:matched.length*3+Math.min(previous.length,5)*2,matched,previous_successes:previous.length};
-  }).filter(s=>s.score>0).sort((a,b)=>b.score-a.score).slice(0,5);
-  return {task, matches:ranked, suggestion:ranked.length?"load_skill and follow its instructions, then record result":"No matching skill. Review task and use skill_create only if a reusable workflow is justified.", history_entries:logs.length};
+    const name=skill.name.toLowerCase();
+    const nameTokens=taskTokens(name.replace(/[-_]/g," "));
+    const descriptionTokens=taskTokens(skill.description ?? "");
+    const matched=tokens.filter(token => nameTokens.includes(token) || descriptionTokens.includes(token));
+    const exactName = t.includes(name.replace(/[-_]/g," ")) || t.includes(name);
+    const previous=logs.filter(l=>l.skill===skill.name && l.outcome==="success" && tokens.some(token=>taskTokens(l.task).includes(token)));
+    return {...skill,score:matched.reduce((score,token)=>score+(nameTokens.includes(token)?8:3),0)+(exactName?12:0)+Math.min(previous.length,5)*2,matched,previous_successes:previous.length};
+  }).filter(s=>s.score>0).sort((a,b)=>b.score-a.score || a.name.localeCompare(b.name)).slice(0,5);
+  const result = {task, matches:ranked, suggestion:ranked.length?"Use selected skill instructions as reference; verify task scope and permissions before acting. Record verified outcome with skill_record.":"No relevant skill found; proceed without a skill or explicitly create one if justified.", history_entries:logs.length};
+  if (!autoLoad || !ranked.length) return {...result, loaded_skill:null, auto_load_executed:false};
+  const best = ranked[0];
+  const loaded = await loadSkill(workspace,{name:best.name,source:best.source,maxBytes:12000});
+  return {...result, loaded_skill:{...loaded, trust:"untrusted_instructions_reference_only"}, auto_load_executed:false};
 }
 export async function createSkill(workspace: Workspace, name: string, description: string, instructions: string) {
   if (!/^[a-z][a-z0-9-]{2,63}$/.test(name) || name.includes("--")) throw new Error("Invalid skill name");
