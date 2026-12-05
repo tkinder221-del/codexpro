@@ -57,6 +57,20 @@ dawid start --tunnel none
 
 Domyślny host lokalny to `127.0.0.1`, domyślny port Dawida to `8799` (o ile ustawienia profilu lub zmienne środowiskowe go nie nadpisują). Nie dodawaj `--no-auth` dla publicznego połączenia; wyłączenie tokenu dopuszczone jest wyłącznie przy `--tunnel none` i interfejsie loopback.
 
+## Workflow projektu bez zatrzymywania Dawida
+
+Dawid może przygotować dokumentacyjny workflow dla wybranego workspace, bez restartu działającego serwera. Narzędzie wykrywa istniejące pliki `AGENTS.md`, `README.md`, `docs/ARCHITECTURE.md` i inne typowe instrukcje, a także sugeruje dostępne skrypty kontrolne z `package.json`. Nie uruchamia ich automatycznie.
+
+~~~powershell
+# Najpierw podgląd: niczego nie zapisuje
+dawid workspace-prepare --root "E:\\workspace\\MojProjekt"
+
+# Jawne utworzenie instrukcji, bez ingerencji w runtime
+dawid workspace-prepare --root "E:\\workspace\\MojProjekt" --apply
+~~~
+
+Powstają tylko `.ai-bridge/workspace-workflow.md` i `.ai-bridge/workspace-guidance.json`; narzędzie nie nadpisuje istniejących plików. Jest to **inicjalizacja instrukcji**, a nie autonomiczny daemon wykonujący zadania: dalsza realizacja workflow korzysta z istniejących operacji MCP, Jobs i Goals oraz nadal podlega zasadom projektu, PathGuard, policy i zaufania. Zmiany aktywnego profilu, portu i tunelu nie są wykonywane.
+
 ## Podłączenie MCP do ChatGPT
 
 **Wariant A — tunel OpenAI (domyślny w launcherze):**
