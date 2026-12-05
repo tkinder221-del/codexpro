@@ -64,6 +64,18 @@ try {
     assert.equal(result.stdout.trim(), release.version, `${command} reported the wrong version.`);
   }
 
+  // Regression: npm scripts shipped by the tarball must resolve to packaged files.
+  for (const scriptName of ['pro:bundle', 'pro:apply']) {
+    const script = manifest.scripts?.[scriptName];
+    assert.equal(script, `node scripts/dawid-pro-${scriptName.slice(4)}.mjs`, `Invalid ${scriptName} target in package.`);
+    const entrypoint = script.slice('node '.length);
+    const result = spawnSync(process.execPath, [resolve(packageDir, entrypoint), '--help'], {
+      cwd: consumerDir, encoding: 'utf8'
+    });
+    requireSuccess(result, `packaged ${scriptName} --help`);
+    assert.match(result.stdout, /--help/, `packaged ${scriptName} help missing`);
+  }
+
   console.log(`✓ installed package smoke test passed for ${CODEXPRO_PACKAGE}@${release.version}`);
 } finally {
   rmSync(scratch, { recursive: true, force: true });

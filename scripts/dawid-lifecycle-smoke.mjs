@@ -76,7 +76,11 @@ try {
 } finally {
   for(const child of children) {
     if(!alive(child.pid)) continue;
-    try{child.stdin.write('q\n');child.stdin.end();}catch{}
+    // Test-owned child may close stdin before teardown; ignore only expected pipe errors.
+    child.stdin.on('error', (error) => {
+      if (error.code !== 'EPIPE' && error.code !== 'ERR_STREAM_DESTROYED') console.error('fixture stdin cleanup:', error.message);
+    });
+    if (!child.stdin.destroyed && child.stdin.writable) child.stdin.end('q'+String.fromCharCode(10));
   }
   await new Promise(r=>setTimeout(r,900));
   for(const child of children) if(alive(child.pid)) child.kill('SIGTERM');

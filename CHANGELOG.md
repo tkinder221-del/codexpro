@@ -7,6 +7,7 @@
 - Updated Dawid from the selected upstream CodexPro reliability/evidence hardening: introduced-secret protection, source evidence freshness, bounded image delivery and session observation/recovery support.
 - Updated transitive dependencies including cross-spawn 7.1.2 and minimatch 11.0.10; npm audit reports zero vulnerabilities.
 - Added regression checks for introduced secrets, source evidence and image delivery.
+- Fixed Linux Node 20 native lifecycle fixture cleanup to handle a child-closing-stdin EPIPE; repaired packaged Pro npm scripts to use shipped Dawid helpers with isolated-package regressions.
 - Added documentation-engine design, traceability, backlog and the initial bounded pagination core (not a complete documentation crawler).
 - Verified on Windows: release guard, TypeScript build, full smoke and stress suites, npm audit, release packing and isolated tarball installation.
 - Publication uses a GitHub Release tarball; the public npm name `dawid` is owned by a different maintainer and this project is not published to that registry name.
