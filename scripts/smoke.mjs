@@ -366,7 +366,7 @@ const cardRenderToolNames = new Set([
 ]);
 for (const tool of cardTools.tools) {
   const meta = tool._meta ?? {};
-  const hasCard = (meta.ui?.resourceUri === toolCardUri && meta['openai/outputTemplate'] === toolCardUri) || (tool.name === 'help' && meta.ui?.resourceUri === 'ui://widget/dawid-help-v1.html' && meta['openai/outputTemplate'] === 'ui://widget/dawid-help-v1.html');
+  const hasCard = (meta.ui?.resourceUri === toolCardUri && meta['openai/outputTemplate'] === toolCardUri) || (tool.name === 'help' && meta.ui?.resourceUri === 'ui://widget/dawid-help-v2.html' && meta['openai/outputTemplate'] === 'ui://widget/dawid-help-v2.html');
   const hasStatus = Boolean(meta['openai/toolInvocation/invoking'] || meta['openai/toolInvocation/invoked']);
   const shouldRenderCard = cardRenderToolNames.has(tool.name);
   if (hasCard !== shouldRenderCard || hasStatus !== shouldRenderCard) {

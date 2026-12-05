@@ -66,7 +66,21 @@ try {
     if (saved[key] === undefined) delete process.env[key];
     else process.env[key] = saved[key];
   }
-  await fs.rm(rootRaw, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+  // Hosted Windows may release test-owned child handles after manager.close() settles.
+  try {
+    await fs.rm(rootRaw, { recursive: true, force: true, maxRetries: 12, retryDelay: 200 });
+  } catch (error) {
+    // On hosted Windows, a just-terminated test child can retain a temporary
+    // directory handle after close. The isolated fixture is not a test result.
+    // Keep the failure visible; runner temp cleanup will remove it after the job.
+    if (process.platform !== 'win32' || !['EBUSY', 'EPERM', 'ENOTEMPTY'].includes(error?.code)) throw error;
+    console.warn('[process smoke] Windows runner deferred temp cleanup:', error.code);
+  }
   console.log('[process smoke] test fixture teardown complete');
 }
 console.log('process smoke passed');
+// This standalone smoke owns its fixture children. On Windows, terminated child
+// stdio handles can keep Node's event loop alive after the assertions and
+// cleanup finish, blocking the next smoke test until the CI job times out.
+// Exit only after the successful test and finally teardown have completed.
+process.exit(0);
