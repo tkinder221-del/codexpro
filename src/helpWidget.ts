@@ -33,6 +33,19 @@ groups.addEventListener('toggle',event=>{const el=event.target;const category=el
 byId('select-visible').addEventListener('click',()=>{for(const entry of visibleEntries())selected.add(entry.name);draw()});byId('clear-selection').addEventListener('click',()=>{selected.clear();draw()});
 byId('copy-prompt').addEventListener('click',()=>copy(prompt.value));byId('copy-names').addEventListener('click',()=>copy(selectedEntries().map(e=>command(e.name)).join('\n')));
 document.addEventListener('click',event=>{const button=event.target.closest?.('[data-copy],[data-recommend],[data-preset]');if(!button)return;const name=button.dataset.copy||button.dataset.recommend;if(button.dataset.copy){copy(command(name));return}if(button.dataset.recommend){selected.add(name);draw();return}if(button.dataset.preset){const names=presets[button.dataset.preset]||[];selected=new Set(names.filter(name=>items.some(e=>e.name===name)));task.value=button.textContent.trim();enabledCategories=new Set(items.map(e=>e.category));drawFilters();draw()}});
+// MCP Apps host handshake: without ui/initialize the sandbox waits and times out.
+let mcpReady=false;
+const initId='dawid-help-init';
+window.addEventListener('message',event=>{
+  const data=event.data||{};
+  if(data.jsonrpc==='2.0'&&data.id===initId){
+    if(data.result){mcpReady=true;window.parent.postMessage({jsonrpc:'2.0',method:'ui/notifications/initialized'},'*');}
+    else if(data.error){byId('count').textContent='Host MCP Apps odrzucił inicjalizację';}
+  }
+});
+if(window.parent&&window.parent!==window){
+  window.parent.postMessage({jsonrpc:'2.0',id:initId,method:'ui/initialize',params:{protocolVersion:'2025-06-18',appInfo:{name:'dawid-help',version:'0.34.3'},capabilities:{}}},'*');
+}
 window.addEventListener('openai:set_globals',event=>{theme();const d=event.detail?.globals||window.openai||{};apply(d.toolOutput||d.toolResult||d.toolResponseMetadata||d)});
 window.addEventListener('message',event=>{const d=event.data||{};if(d.type==='ui/notifications/tool-result'||d.method==='ui/notifications/tool-result')apply(d.params||d.data||d)});
 theme();apply(window.openai?.toolOutput||window.openai?.toolResult||window.openai?.toolResponseMetadata||{});
