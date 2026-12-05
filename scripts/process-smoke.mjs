@@ -79,3 +79,8 @@ try {
   console.log('[process smoke] test fixture teardown complete');
 }
 console.log('process smoke passed');
+// This standalone smoke owns its fixture children. On Windows, terminated child
+// stdio handles can keep Node's event loop alive after the assertions and
+// cleanup finish, blocking the next smoke test until the CI job times out.
+// Exit only after the successful test and finally teardown have completed.
+process.exit(0);
