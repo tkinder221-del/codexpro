@@ -4,16 +4,52 @@ Fork: https://github.com/tkinder221-del/codexpro
 Base SHA: c3ef5d42acfe2e2d0ef7345926a71cb4ec86952f
 Base branch: feature/dawid-mcp-identity
 
-## Windows installation
+## Windows installation — clean GitHub clone
 
-    npm install -g E:\workspace\dawid\dawid-0.34.2.tgz
-    npx --yes --package=https://github.com/tkinder221-del/codexpro/releases/download/v0.34.3/dawid-0.34.3.tgz dawid --version
-    dawid --version
-    cd E:\workspace\MyProject
-    dawid start
+Requires Git, Node.js 20+ and npm. In PowerShell:
 
-Exposed commands: dawid, dawid-mcp, dawid-mcp-http. The package contains
-compiled dist and needs neither CodexPro nor a source checkout.
+```powershell
+git clone https://github.com/tkinder221-del/codexpro.git
+cd codexpro
+npm ci
+npm run build
+npm run smoke:install
+npm install -g .
+dawid doctor
+```
+
+To start Dawid in a project directory (only when no existing Dawid runtime is
+already running for the chosen profile):
+
+```powershell
+cd E:\workspace
+dawid settings list
+dawid start
+```
+
+The global install uses the locally built package. The package includes compiled
+MCP runtime, CLI entrypoints and the integrity-checked help-widget bundle.
+The help panel loads its browser script from a commit-pinned jsDelivr URL;
+the ChatGPT host must permit that resource domain and have network access.
+
+Do not run `dawid start` again on an already running profile. Existing
+profiles and OpenAI tunnel credentials are stored outside the cloned repo and
+are not replaced by cloning or building. After a later update, rebuild and
+reinstall only when lifecycle checks permit it; an already running runtime
+does not hot-reload new code.
+
+## Verify the installed version
+
+```powershell
+dawid --version
+dawid doctor
+dawid status
+```
+
+`dawid settings list` shows saved startup profiles, not the Help widget's
+Settings scenario. The Help widget offers Settings, Skills, Plugins and Workflow
+guides; these do not automatically execute mutations or grant ChatGPT plugins
+to the local MCP server.
 
 ## Isolation
 
