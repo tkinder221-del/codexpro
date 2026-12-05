@@ -1,8 +1,15 @@
 import assert from 'node:assert/strict';
 import { helpWidgetHtml } from '../dist/helpWidget.js';
 
-const source = [...helpWidgetHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)?.[1];
-assert.ok(source, 'help widget script missing');
+import { readFileSync } from 'node:fs';
+const source = readFileSync(new URL('../src/helpWidgetClient.ts', import.meta.url), 'utf8').replace(/^import .*
+/, '');
+assert.ok(source.includes('app.connect()'), 'SDK initialization missing');
+assert.doesNotMatch(helpWidgetHtml, /<script(?:\s[^>]*)?>\s*[\S]/, 'widget must not execute inline scripts');
+assert.match(helpWidgetHtml, /integrity="sha256-/);
+assert.match(helpWidgetHtml, /cdn\.jsdelivr\.net/);
+const bundle=readFileSync(new URL('../assets/dawid-help.js',import.meta.url),'utf8');
+assert.ok(bundle.length>10000,'bundled SDK client missing');
 const ids = ['count','search','task','groups','filters','recommend','prompt','visible-count','selected-count','copy-names','copy-prompt','feedback','select-visible','clear-selection','presets'];
 class FakeElement {
   constructor(){this.value='';this.textContent='';this.innerHTML='';this.disabled=false;this.listeners=new Map();}
@@ -21,14 +28,11 @@ const payload={structuredContent:{help_catalog:true,topic:'Znajdź błąd',recom
 let copied='';let executed=0;const window={openai:{theme:'dark',toolOutput:payload,sendFollowUpMessage(){executed++}},listeners:new Map(),addEventListener(name,fn){const old=this.listeners.get(name);this.listeners.set(name,old?(event=>{old(event);fn(event)}):fn)}};
 const navigator={clipboard:{async writeText(value){copied=value}}};
 const messages=[];window.parent={postMessage:(payload)=>messages.push(payload)};
-new Function('window','document','navigator',source)(window,document,navigator);
-assert.equal(messages[0]?.method,'ui/initialize');
-assert.equal(messages[0]?.params?.appInfo?.name,'dawid-help');
-assert.equal(messages[0]?.params?.protocolVersion,'2026-01-26');
-assert.deepEqual(messages[0]?.params?.appCapabilities,{});
-assert.equal(Object.hasOwn(messages[0]?.params||{},'capabilities'),false);
-window.listeners.get('message')({data:{jsonrpc:'2.0',id:'dawid-help-init',result:{protocolVersion:'2026-01-26'}}});
-assert.equal(messages[1]?.method,'ui/notifications/initialized');
+let app;
+class App { constructor(info){assert.equal(info.name,'dawid-help');app=this;} connect(){this.connected=true;return Promise.resolve();} getHostContext(){return {theme:'dark'};} }
+new Function('window','document','navigator','App',source)(window,document,navigator,App);
+assert.equal(app.connected,true);
+app.ontoolresult(payload);
 const get=id=>elements.get(id);
 assert.equal(document.documentElement.dataset.theme,'dark');
 assert.match(get('groups').innerHTML,/type="checkbox" data-tool="inspect_workspace"/);
