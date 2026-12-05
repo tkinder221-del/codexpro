@@ -4856,6 +4856,11 @@ async function main() {
     return;
   }
   let subcommand = argv[0];
+  if (subcommand === 'workspace-prepare') {
+    const { runWorkspacePrepare } = await import('./workspace-prepare.mjs');
+    await runWorkspacePrepare(argv.slice(1));
+    return;
+  }
   if (subcommand === 'status') {
     await runStatus(argv.slice(1));
     return;
