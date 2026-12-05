@@ -20,7 +20,12 @@ const payload={structuredContent:{help_catalog:true,topic:'Znajdź błąd',recom
 ]}};
 let copied='';let executed=0;const window={openai:{theme:'dark',toolOutput:payload,sendFollowUpMessage(){executed++}},listeners:new Map(),addEventListener(name,fn){this.listeners.set(name,fn)}};
 const navigator={clipboard:{async writeText(value){copied=value}}};
+const messages=[];window.parent={postMessage:(payload)=>messages.push(payload)};
 new Function('window','document','navigator',source)(window,document,navigator);
+assert.equal(messages[0]?.method,'ui/initialize');
+assert.equal(messages[0]?.params?.appInfo?.name,'dawid-help');
+window.listeners.get('message')({data:{jsonrpc:'2.0',id:'dawid-help-init',result:{protocolVersion:'2025-06-18'}}});
+assert.equal(messages[1]?.method,'ui/notifications/initialized');
 const get=id=>elements.get(id);
 assert.equal(document.documentElement.dataset.theme,'dark');
 assert.match(get('groups').innerHTML,/type="checkbox" data-tool="inspect_workspace"/);
