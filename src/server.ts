@@ -238,32 +238,44 @@ function registerToolCardResource(server: McpServer, config: CodexProConfig): vo
   }
 
   const registerUri = (uri: string, name: string): void => {
+    const isHelp = uri === HELP_WIDGET_URI;
+    const title = isHelp ? "Dawid — Centrum pomocy" : "CodexPro Tool Card";
+    const description = isHelp
+      ? "Interaktywny katalog narzędzi MCP z wielokrotnym wyborem i filtrami."
+      : "Compact visual renderer for CodexPro workspace orientation, source changes, and handoffs.";
+    const widgetDescription = isHelp
+      ? "Interaktywna pomoc Dawid: wyszukiwarka, kategorie, zaznaczanie narzędzi i kopiowanie instrukcji."
+      : "Renders CodexPro workspace orientation, diagnostics, file diffs, change reviews, terminal checks, Pro context exports, and handoff plans.";
+    // The host allocates the widget sandbox origin. An arbitrary site origin
+    // (for example a GitHub Pages URL) is not a valid Apps SDK widget domain.
+    // Supplying it can prevent the iframe from loading even when the MCP tool
+    // itself succeeds. Do not advertise a custom domain without registration.
     s.registerResource(
       name,
       uri,
       {
-        title: "CodexPro Tool Card",
-        description: "Compact visual renderer for CodexPro workspace orientation, source changes, and handoffs.",
-        mimeType: TOOL_CARD_MIME_TYPE
+        title,
+        description,
+        mimeType: TOOL_CARD_MIME_TYPE,
+        _meta: {
+          ui: { prefersBorder: true },
+          "openai/widgetDescription": widgetDescription,
+          "openai/widgetPrefersBorder": true
+        }
       },
       async () => ({
         contents: [
           {
             uri,
             mimeType: TOOL_CARD_MIME_TYPE,
-            text: uri === HELP_WIDGET_URI ? helpWidgetHtml : toolCardWidgetHtml,
+            text: isHelp ? helpWidgetHtml : toolCardWidgetHtml,
             _meta: {
               ui: {
                 prefersBorder: true,
-                domain: config.widgetDomain,
-                csp: {
-                  connectDomains: [],
-                  resourceDomains: []
-                }
+                csp: { connectDomains: [], resourceDomains: [] }
               },
-              "openai/widgetDescription": "Renders CodexPro workspace orientation, diagnostics, file diffs, change reviews, terminal checks, Pro context exports, and handoff plans as compact developer cards with bounded previews.",
+              "openai/widgetDescription": widgetDescription,
               "openai/widgetPrefersBorder": true,
-              "openai/widgetDomain": config.widgetDomain,
               "openai/widgetCSP": {
                 connect_domains: [],
                 resource_domains: []
