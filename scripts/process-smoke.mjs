@@ -66,7 +66,8 @@ try {
     if (saved[key] === undefined) delete process.env[key];
     else process.env[key] = saved[key];
   }
-  await fs.rm(rootRaw, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+  // Hosted Windows may release test-owned child handles after manager.close() settles.
+  await fs.rm(rootRaw, { recursive: true, force: true, maxRetries: 12, retryDelay: 200 });
   console.log('[process smoke] test fixture teardown complete');
 }
 console.log('process smoke passed');
