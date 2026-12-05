@@ -1,7 +1,7 @@
 {
-  "name": "dawid",
+  "name": "vps",
   "version": "0.34.3",
-  "description": "Dawid: standalone local MCP development bridge, independently installed alongside CodexPro.",
+  "description": "VPS: independent Debian MCP development bridge based on Dawid",
   "type": "module",
   "license": "MIT",
   "repository": {
@@ -55,32 +55,35 @@
     "SECURITY_DAWID.md",
     "LICENSE",
     "CONTRIBUTORS.md",
-    "scripts/workspace-prepare.mjs"
+    "scripts/workspace-prepare.mjs",
+    "scripts/vps.mjs",
+    "scripts/vps-mcp.mjs",
+    "scripts/vps-mcp-http.mjs"
   ],
   "publishConfig": {
     "access": "public"
   },
   "bin": {
-    "dawid": "scripts/dawid.mjs",
-    "dawid-mcp": "scripts/dawid-mcp.mjs",
-    "dawid-mcp-http": "scripts/dawid-mcp-http.mjs"
+    "vps": "scripts/vps.mjs",
+    "vps-mcp": "scripts/vps-mcp.mjs",
+    "vps-mcp-http": "scripts/vps-mcp-http.mjs"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json && npm run build:help-widget && node scripts/check-help-widget-asset.mjs",
     "prepack": "npm run build && node scripts/write-build-metadata.mjs",
     "prepublishOnly": "node scripts/release-guard.mjs",
-    "start": "node scripts/dawid-mcp.mjs",
-    "start:stdio": "node scripts/dawid-mcp.mjs",
-    "start:http": "node scripts/dawid-mcp-http.mjs",
+    "start": "node scripts/vps-mcp.mjs",
+    "start:stdio": "node scripts/vps-mcp.mjs",
+    "start:http": "node scripts/vps-mcp-http.mjs",
     "dev:stdio": "tsx src/stdio.ts",
     "dev:http": "tsx src/http.ts",
     "smoke": "node scripts/introduced-secrets-smoke.mjs && node scripts/source-evidence-smoke.mjs && node scripts/image-delivery-smoke.mjs && node scripts/deadline-retirement-smoke.mjs && node scripts/mcp-compat-smoke.mjs && node scripts/mcp-v2-compat-smoke.mjs && node scripts/mcp-approvals-smoke.mjs && node scripts/mcp-tasks-bridge-smoke.mjs && node scripts/execution-backend-smoke.mjs && node scripts/policy-rules-smoke.mjs && node scripts/hooks-smoke.mjs && node scripts/checkpoints-smoke.mjs && node scripts/context-v2-smoke.mjs && node scripts/activity-ledger-smoke.mjs && node scripts/verification-repair-smoke.mjs && node scripts/analysis-smoke.mjs && node scripts/analysis-cli-smoke.mjs && node scripts/bash-encoding-smoke.mjs && node scripts/smoke.mjs && node scripts/policy-smoke.mjs && node scripts/operation-smoke.mjs && node scripts/process-smoke.mjs && node scripts/jobs-smoke.mjs && node scripts/http-state-continuity-smoke.mjs && node scripts/checks-smoke.mjs && node scripts/context-continuity-smoke.mjs && node scripts/git-intelligence-smoke.mjs && node scripts/git-blame-bounds-smoke.mjs && node scripts/git-write-smoke.mjs && node scripts/codex-session-search-smoke.mjs && node scripts/code-intelligence-smoke.mjs && node scripts/artifact-io-smoke.mjs && node scripts/goals-smoke.mjs && node scripts/goals-windows-smoke.mjs && node scripts/goals-projection-smoke.mjs && node scripts/goals-mcp-smoke.mjs && node scripts/diagnostics-smoke.mjs && node scripts/roadmap-38-46-smoke.mjs && node scripts/build-identity-smoke.mjs && node scripts/runtime-lifecycle-smoke.mjs && node scripts/capability-explain-smoke.mjs && node scripts/user-probe-preference-smoke.mjs && node scripts/context-provider-smoke.mjs && node scripts/notebook-smoke.mjs && node scripts/workspace-briefing-smoke.mjs && node scripts/verification-failure-context-smoke.mjs && node scripts/table-inspection-smoke.mjs && node scripts/dependency-reality-smoke.mjs && node scripts/local-service-probe-smoke.mjs && node scripts/skill-precedence-smoke.mjs && node scripts/smart-skills-smoke.mjs && node scripts/complete-task-workflow-smoke.mjs && node scripts/import-smoke.mjs && node scripts/http-smoke.mjs && node scripts/widget-smoke.mjs && node scripts/help-widget-smoke.mjs && node scripts/pro-smoke.mjs && node scripts/doctor-smoke.mjs && node scripts/openai-tunnel-smoke.mjs && node scripts/settings-smoke.mjs && node scripts/execute-handoff-smoke.mjs && node scripts/release-guard-smoke.mjs && node scripts/workspace-prepare-smoke.mjs",
     "stress": "node scripts/stress.mjs",
     "analysis:smoke": "npm run build && node scripts/analysis-smoke.mjs",
     "analysis:cli-smoke": "npm run build && node scripts/analysis-cli-smoke.mjs",
-    "doctor": "node scripts/dawid.mjs doctor",
-    "connect": "node scripts/dawid.mjs",
-    "connect:setup": "node scripts/dawid.mjs setup",
+    "doctor": "node scripts/vps.mjs doctor",
+    "connect": "node scripts/vps.mjs",
+    "connect:setup": "node scripts/vps.mjs setup",
     "connect:local": "node scripts/dawid.mjs --tunnel none",
     "connect:cloudflare": "node scripts/dawid.mjs --tunnel cloudflare",
     "connect:chatgpt": "node scripts/dawid.mjs --tunnel openai",
