@@ -1,4 +1,4 @@
-export const HELP_WIDGET_URI = "ui://widget/dawid-help-v1.html";
+export const HELP_WIDGET_URI = "ui://widget/dawid-help-v2.html";
 export const helpWidgetHtml = String.raw`<!doctype html>
 <html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
