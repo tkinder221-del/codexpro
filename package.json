@@ -65,7 +65,7 @@
     "dawid-mcp-http": "scripts/dawid-mcp-http.mjs"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && npm run build:help-widget && node scripts/check-help-widget-asset.mjs",
     "prepack": "npm run build && node scripts/write-build-metadata.mjs",
     "prepublishOnly": "node scripts/release-guard.mjs",
     "start": "node scripts/dawid-mcp.mjs",
@@ -93,7 +93,8 @@
     "release:pack": "node scripts/release-pack.mjs",
     "package:smoke": "node scripts/package-install-smoke.mjs",
     "release:check": "npm run release:guard && npm run build && npm run smoke && npm run stress && npm audit --audit-level=high && npm run release:pack && npm run package:smoke",
-    "release:publish": "node scripts/release-publish.mjs"
+    "release:publish": "node scripts/release-publish.mjs",
+    "build:help-widget": "esbuild src/helpWidgetClient.ts --bundle --minify --format=iife --platform=browser --target=es2022 --outfile=assets/dawid-help.js"
   },
   "dependencies": {
     "@modelcontextprotocol/client": "^2.0.0",
@@ -106,8 +107,10 @@
     "zod": "^4.5.4"
   },
   "devDependencies": {
+    "@modelcontextprotocol/ext-apps": "^2.0.4",
     "@types/express": "^5.0.3",
     "@types/node": "^24.0.0",
+    "esbuild": "^0.28.2",
     "tsx": "^4.20.3",
     "typescript": "^5.8.3"
   },

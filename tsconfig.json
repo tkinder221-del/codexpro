@@ -11,5 +11,10 @@
     "rootDir": "src",
     "sourceMap": true
   },
-  "include": ["src/**/*.ts"]
+  "include": [
+    "src/**/*.ts"
+  ],
+  "exclude": [
+    "src/helpWidgetClient.ts"
+  ]
 }

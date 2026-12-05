@@ -272,13 +272,13 @@ function registerToolCardResource(server: McpServer, config: CodexProConfig): vo
             _meta: {
               ui: {
                 prefersBorder: true,
-                csp: { connectDomains: [], resourceDomains: [] }
+                csp: { connectDomains: [], resourceDomains: isHelp ? ["https://cdn.jsdelivr.net"] : [] }
               },
               "openai/widgetDescription": widgetDescription,
               "openai/widgetPrefersBorder": true,
               "openai/widgetCSP": {
                 connect_domains: [],
-                resource_domains: []
+                resource_domains: isHelp ? ["https://cdn.jsdelivr.net"] : []
               }
             }
           }
