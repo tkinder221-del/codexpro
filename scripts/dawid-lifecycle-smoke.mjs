@@ -49,9 +49,11 @@ function start(command,root,cwd,env,p){
   return c;
 }
 try {
-  assert.ok(run(['status'],roots[0]).toLowerCase().includes(roots[0].toLowerCase()),'wrong default workspace A');
-  assert.ok(run(['status'],roots[1]).toLowerCase().includes(roots[1].toLowerCase()),'wrong default workspace B');
-  assert.ok(run(['status','--root',roots[1]],roots[0]).toLowerCase().includes(roots[1].toLowerCase()),'wrong --root');
+  const normalizeWorkspace = (value) => path.normalize(fs.realpathSync.native(value)).toLowerCase();
+  for (const [argv,cwd,expected] of [[['status'],roots[0],roots[0]],[['status'],roots[1],roots[1]],[['status','--root',roots[1]],roots[0],roots[1]]]) {
+    const output=run(argv,cwd);
+    assert.ok(output.toLowerCase().includes(normalizeWorkspace(expected)),`wrong workspace for ${argv.join(' ')}: ${output}`);
+  }
   const p1=await port(),p2=await port(),p3=await port();
   assert.equal(new Set([p1,p2,p3]).size,3);
   const base=start(baseCli,roots[1],roots[1],oldEnv,p2);

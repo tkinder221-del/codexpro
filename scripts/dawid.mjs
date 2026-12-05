@@ -764,8 +764,15 @@ function dawidHome() { const localData = process.env.LOCALAPPDATA || (process.pl
 
 function runtimeProcessAlive(pid) {
   if (!Number.isInteger(Number(pid)) || Number(pid) <= 0) return false;
-  try { process.kill(Number(pid), 0); return true; }
-  catch (error) { return error?.code === 'EPERM'; }
+  try {
+    process.kill(Number(pid), 0);
+    // POSIX zombies still respond to kill(pid, 0), despite having exited.
+    if (process.platform !== 'win32') {
+      const state = spawnSync('ps', ['-o', 'stat=', '-p', String(pid)], { encoding: 'utf8', timeout: 1500, windowsHide: true });
+      if (state.status === 0 && /^Z/.test(String(state.stdout || '').trim())) return false;
+    }
+    return true;
+  } catch (error) { return error?.code === 'EPERM'; }
 }
 
 function processStartIdentity(pid) {
