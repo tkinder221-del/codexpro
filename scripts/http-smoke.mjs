@@ -754,8 +754,8 @@ try {
     if (!widgetMeta.ui?.csp || !widgetMeta['openai/widgetCSP']) {
       throw new Error('HTTP tool-card widget resource did not expose standard and ChatGPT CSP metadata');
     }
-    if (widgetMeta.ui?.domain !== 'https://widgets.codexpro.test' || widgetMeta['openai/widgetDomain'] !== 'https://widgets.codexpro.test') {
-      throw new Error('HTTP tool-card widget resource did not expose standard and ChatGPT widget domain metadata');
+    if (widgetMeta.ui?.domain || widgetMeta['openai/widgetDomain']) {
+      throw new Error('HTTP tool-card widget resource must not advertise an unregistered custom sandbox domain');
     }
     for (const legacyToolCardUri of legacyToolCardUris) {
       const legacyWidget = await client.readResource({ uri: legacyToolCardUri });
