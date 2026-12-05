@@ -2796,12 +2796,12 @@ export function createCodexProServer(
 
   registerCodexTool(config, server, "skill_select", {
     title: "Select Skill for Task",
-    description: "Before starting a task, rank existing workspace/user/plugin skills and prior successful uses; load the selected skill before executing.",
-    inputSchema: { workspace_id: z.string().optional(), task: z.string().min(1).max(300) },
+    description: "Rank relevant workspace/user/plugin skills. Optional auto_load includes bounded reference instructions without executing them or other plugins.",
+    inputSchema: { workspace_id: z.string().optional(), task: z.string().min(1).max(300), auto_load: z.boolean().optional() },
     annotations: READ_ONLY_ANNOTATIONS
   }, async args => {
     const workspace = workspaces.getWorkspace(args.workspace_id);
-    const result = await selectSkill(workspace, args.task);
+    const result = await selectSkill(workspace, args.task, args.auto_load ?? false);
     return textResult(JSON.stringify(result, null, 2), { workspace_id: workspace.id, ...result });
   });
 
