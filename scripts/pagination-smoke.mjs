@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import { paginate } from '../dist/documentation/pagination.js';
+const opts = {initial: 0, key: String, cursorKey: String, maxPages: 1, fetchPage: async n => ({items:[n,n+1], next:n===2?null:n+1})};
+let checkpoint;
+const first = await paginate({...opts, checkpoint:async s=>{checkpoint=structuredClone(s)}});
+assert.equal(first.complete,false);
+assert.deepEqual(first,checkpoint);
+const last = await paginate({...opts,maxPages:3,resume:checkpoint});
+assert.equal(last.complete,true);
+assert.deepEqual(last.items,[0,1,2,3]);
+assert.equal(last.pages,3);
+await assert.rejects(paginate({...opts,fetchPage:async n=>({items:[],next:n})}),/Repeated/);
+await assert.rejects(paginate({...opts,maxPages:0}),/Invalid/);
+console.log('pagination smoke passed');

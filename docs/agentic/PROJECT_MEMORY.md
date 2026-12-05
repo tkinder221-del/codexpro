@@ -154,3 +154,7 @@ Never report “all tests passed” unless the complete relevant set actually ra
 ## Memory update rule
 
 Keep only verified durable facts, decisions, active blockers, and current external baselines here. Replace stale state instead of appending a diary. Put detailed execution chronology, release hashes, CI run IDs, and obsolete branch state in Git/GitHub/changelog/task handoffs.
+
+
+## Dawid fork — current local development baseline (2026-12-05)
+The canonical identity above describes historical CodexPro upstream, not this fork. Current workspace E:/workspace/dawid, origin tkinder221-del/codexpro, standalone package dawid 0.34.2. Recover live Git/runtime state per task. Documentation Engine PRD is proposed; only generic pagination core exists, build and focused smoke passed. No durable crawler, index or downstream MCP implementation verified. See [PRD](../documentation-engine/PRD.md), [traceability](../documentation-engine/TRACEABILITY.md) and [sources](../documentation-engine/SOURCES.md). Existing network and scheduler restrictions remain binding.

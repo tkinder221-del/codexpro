@@ -7,6 +7,7 @@ Base branch: feature/dawid-mcp-identity
 ## Windows installation
 
     npm install -g E:\workspace\dawid\dawid-0.34.2.tgz
+    npx --yes --package=https://github.com/tkinder221-del/codexpro/releases/download/v0.34.3/dawid-0.34.3.tgz dawid --version
     dawid --version
     cd E:\workspace\MyProject
     dawid start

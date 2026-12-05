@@ -1,68 +1,83 @@
-# Dawid
+# Dawid — samodzielna dystrybucja lokalnego serwera MCP
 
-**Dawid** to samodzielny most MCP dla ChatGPT i lokalnych projektów programistycznych. Jest rozwijany na bazie forka projektu CodexPro, ale ma własny launcher, konfigurację, katalog danych, profile i rejestry procesów. Produkt nie wymaga zainstalowanego CodexPro ani klonu jego repozytorium.
+**Dawid** to lokalny most między ChatGPT a jawnie udostępnionymi katalogami projektów. Powstał na bazie forka CodexPro, zachowuje silnik MCP i jego kontrakty, ale udostępnia własne komendy, konfigurację `DAWID_*` i katalog stanu. Nie jest przepisaną od zera implementacją. Obecna wersja z `package.json`: **0.34.3**.
 
-## Instalacja na Windows
+> **Stan wydania (05.12.2026):** lokalna bramka `release:check` dla 0.34.3 zakończyła się sukcesem, w tym pełny smoke, stress, audyt npm (0 podatności), pakowanie oraz izolowana instalacja. Dokumentacja silnika paginacji opisuje w większości planowane funkcje; gotowy jest tylko podstawowy moduł paginacji.
 
-Zbudowany artefakt:
+## Wymagania
 
-```powershell
-npm install -g "E:\workspace\dawid\dawid-0.34.2.tgz"
+- Windows 11 (testy izolowanych procesów były prowadzone na Windows); kod CLI wspiera również inne systemy, ale dla tego commita nie potwierdzono pełnego testu Linux.
+- Node.js **co najmniej 20** oraz npm — deklaracja `engines.node` w `package.json`.
+- Dla wykonywania poleceń Bash na Windows: Git for Windows Bash albo jawnie skonfigurowane środowisko; domyślny tryb Bash to `safe`. Nie jest wymagany Docker ani WSL do podstawowego CLI.
+- Aby korzystać z ChatGPT przez Internet, potrzebny jest działający, autoryzowany tunel lub własny publiczny endpoint HTTPS. Lokalny adres `127.0.0.1` sam w sobie nie jest dostępny z usługi ChatGPT.
+
+## Instalacja na Windows z GitHub Release
+
+Po opublikowaniu wydania [v0.34.3](https://github.com/tkinder221-del/codexpro/releases/tag/v0.34.3) można uruchomić program bez instalowania pakietu o tej nazwie z publicznego npm:
+
+~~~powershell
+npx --yes --package=https://github.com/tkinder221-del/codexpro/releases/download/v0.34.3/dawid-0.34.3.tgz dawid --version
+~~~
+
+Lub zainstalować globalnie dokładnie archiwum z tego wydania:
+
+~~~powershell
+npm install -g https://github.com/tkinder221-del/codexpro/releases/download/v0.34.3/dawid-0.34.3.tgz
 dawid --version
-dawid-mcp --version
-dawid-mcp-http --version
-```
+~~~
 
-Praca w dowolnym katalogu, np.:
+Nazwa `dawid` w publicznym rejestrze npm należy do innego wydawcy; samo `npx dawid` **nie** instaluje tego projektu.
 
-```powershell
-cd E:\workspace\ProjektA
+Z `package.json` wynika, że paczka eksportuje **tylko** polecenia `dawid`, `dawid-mcp` i `dawid-mcp-http`. Ścieżki wskazują na `scripts/dawid.mjs`, `scripts/dawid-mcp.mjs` i `scripts/dawid-mcp-http.mjs`. Paczka zawiera `dist`, launchery, helpery oraz dokumenty; nie wymaga osobnej instalacji `codexpro-full` ani klonu repozytorium na komputerze użytkownika.
+
+Przykład uruchomienia w **dowolnym istniejącym projekcie**:
+
+~~~powershell
+cd "E:\workspace\MojProjekt"
 dawid start
-```
+~~~
 
-Domyślnym workspace jest **bieżący katalog**, nie lokalizacja źródeł Dawida. Dostępne są także `--root`, `--project` i `--allow-root`, a `dawid stop` działa na zarejestrowanym procesie dla wskazanego workspace i weryfikuje jego własność.
+Komenda `dawid start` domyślnie wybiera **katalog bieżący procesu terminala (`process.cwd()`)**. Kolejność: jawne `--root`, następnie `DAWID_ROOT`, wreszcie bieżący katalog; źródło: `scripts/dawid.mjs` w funkcji `main`. `E:\workspace\dawid` to folder źródłowy i budowania, **nie obowiązkowy workspace**. Folder globalnej instalacji npm jest lokalizacją programu, a nie automatycznie katalogiem projektu.
 
-## Odseparowanie od CodexPro
+Do pracy z dodatkowymi katalogami:
 
-| Parametr | Dawid |
-|---|---|
-| Pakiet npm | `dawid` |
-| Komendy | `dawid`, `dawid-mcp`, `dawid-mcp-http` |
-| Serwer MCP | `Dawid` |
-| Katalog danych Windows | `%LOCALAPPDATA%\CodexPro-Dawid` |
-| Domyślny port HTTP | `8799` |
-| Zmienne środowiskowe | `DAWID_*` |
-| Profile i stan | Pod katalogiem danych Dawida |
-| Tunele | Osobne identyfikatory i rejestry dzierżaw |
+~~~powershell
+dawid start --root "E:\workspace\MojProjekt" --allow-root "D:\DrugiProjekt"
+dawid start --root "E:\workspace\MojProjekt" --project "D:\DrugiProjekt"
+~~~
 
-Istniejący katalog `CodexPro-Dawid` jest **używany w miejscu**, bez kopiowania lub nadpisywania kluczy. `DAWID_HOME` umożliwia jawne wybranie innego katalogu. Dawne `CODEXPRO_HOME` jest obsługiwane wyłącznie jako jawny nadpisany katalog domowy w celu migracji; pozostałe parametry CodexPro nie sterują działaniem Dawida.
+`--allow-root` rozszerza dostęp dla uruchomienia; `--project` jest również używany przy ustawieniach zapisanych w profilu. Dostęp do katalogów nadal ograniczają mechanizmy walidacji i `PathGuard`. Sprawdzenie procesu tylko dla wybranego projektu: `dawid status --root "E:\workspace\MojProjekt"`. Zatrzymywanie: `dawid stop --root "E:\workspace\MojProjekt"` — wyłącznie dla zweryfikowanego procesu należącego do tego workspace.
 
-Równoległe serwery mogą działać na odrębnych portach. Dla tunelu OpenAI użyj osobnego identyfikatora tunelu dla każdej uruchomionej instancji.
+### Szybki start lokalny bez publicznego tunelu
 
-## Zgodność protokołu
+~~~powershell
+cd "E:\workspace\MojProjekt"
+dawid start --tunnel none
+~~~
 
-Tożsamość serwera jest zmieniona na `Dawid`, natomiast nazwy narzędzi i struktury argumentów MCP zostały celowo utrzymane — istniejące integracje mogą dalej wywoływać te same operacje. Zachowane są ograniczenia dostępu do workspace, uwierzytelnianie, blokowanie wrażliwych ścieżek i weryfikacja własności procesów.
+Domyślny host lokalny to `127.0.0.1`, domyślny port Dawida to `8799` (o ile ustawienia profilu lub zmienne środowiskowe go nie nadpisują). Nie dodawaj `--no-auth` dla publicznego połączenia; wyłączenie tokenu dopuszczone jest wyłącznie przy `--tunnel none` i interfejsie loopback.
 
-## Kod źródłowy i rozwój
+## Podłączenie MCP do ChatGPT
 
-Repozytorium: https://github.com/tkinder221-del/codexpro
+**Wariant A — tunel OpenAI (domyślny w launcherze):**
 
-Bazowa gałąź: `feature/dawid-mcp-identity`, commit `c3ef5d42acfe2e2d0ef7345926a71cb4ec86952f`.
+1. Dla danego projektu uruchom `dawid setup` lub `dawid start --tunnel openai`.
+2. Przygotuj wymagany identyfikator tunelu i uprawnienia do `tunnel-client`. Launcher rozpoznaje `--openai-tunnel-id` oraz `CONTROL_PLANE_TUNNEL_ID`, a klucz runtime może być zapisany przez `dawid openai-key save`. **Nie wpisuj sekretów w dokumentacji ani w repozytorium.**
+3. Po potwierdzeniu gotowości odczytaj **Tunnel ID** z wyniku aplikacji i skonfiguruj połączenie typu **Tunnel** w dostępnej wersji interfejsu ChatGPT. Nazwę aplikacji ustaw na **Dawid**.
+4. Wybierz Dawida w ChatGPT i sprawdź wykrycie narzędzi MCP. Samo rozpoczęcie pracy z CLI nie tworzy automatycznie wtyczki na koncie użytkownika.
 
-```powershell
-cd E:\workspace\dawid
-npm ci
-npm run build
-npm run smoke
-node scripts/dawid-identity-smoke.mjs
-node scripts/dawid-lifecycle-smoke.mjs
-npm run release:pack
-npm run package:smoke
-npm pack
-```
+**Wariant B — adres serwera HTTPS** przez Cloudflare Named Tunnel, ngrok albo Tailscale Funnel, jeśli użyta usługa udostępnia połączenie dostępne z ChatGPT. Launcher wypisuje **Server URL**; użyj wyświetlonego przez niego adresu w konfiguracji MCP, nie konstruuj adresu ani tokenu ręcznie. Obsługiwane tryby są opisane w pomocy `dawid --help` i kodzie `scripts/dawid.mjs`. Dostępność opcji w interfejsie ChatGPT może zależeć od konta i bieżącej wersji produktu; tego kroku nie wykonano w tym audycie.
 
-Dodatkowe informacje o konfiguracji zawiera [README_DAWID.md](README_DAWID.md). Poprzednia wersja dokumentacji technicznej jest zachowana w `docs/LEGACY_CODEXPRO_README.md` wyłącznie jako materiał historyczny.
+Przy problemach z połączeniem dostępna jest komenda `dawid connection-test` (tryb ograniczony, bez Bash). Nie publikuj wartości adresu zawierającego token w logach ani zgłoszeniach.
 
-## Licencja i autorzy
+## Faktyczna zgodność i ograniczenia
 
-Licencja: **MIT** — szczegóły w [LICENSE](LICENSE). Dawid jest produktem pochodnym i zachowuje wymagane informacje o autorach oryginalnego projektu, w tym PracticalSwan, oraz w pliku [CONTRIBUTORS.md](CONTRIBUTORS.md).
+- **Potwierdzone w źródłach:** nazwa pakietu `dawid`, wersja `0.34.3`, trzy binaria, domyślny katalog `%LOCALAPPDATA%\CodexPro-Dawid`, domyślny port `8799`, natywne zmienne `DAWID_*` (`package.json`, `src/productRuntime.ts`, `src/config.ts`).
+- **Udokumentowane testy z przebudowy:** test `scripts/dawid-identity-smoke.mjs` porównywał 84 nazwy i schematy narzędzi, `scripts/dawid-lifecycle-smoke.mjs` testował współistnienie i `stop`, `scripts/dawid-env-smoke.mjs` kontrolował izolację, a `scripts/package-install-smoke.mjs` instalację paczki. Podczas przebudowy raportowano ich poprawne zakończenie; **w tej sesji dokumentacyjnej nie uruchamiano ich ponownie**.
+- **Pozostało do sprawdzenia:** spakowanie dokładnie HEAD `5dc248f`, instalacja tej konkretnej paczki w odrębnym środowisku, realne podłączenie do ChatGPT i działanie tuneli na docelowych kontach. W kodzie występują historyczne nazwy `CodexPro*` i ślady kompatybilności; nie należy twierdzić, że usunięto je wszystkie. Zobacz [Architekturę](docs/ARCHITECTURE.md) i [Migrację](docs/MIGRATION.md).
+
+## Repozytorium, historia, autorzy
+
+Ścieżka robocza: `E:\workspace\dawid`. Gałąź: `feature/dawid-standalone-product`, HEAD: `5dc248f0f190041fc9ed88731d274a7eaafb1884`. Bazowy commit sprzed dwóch commitów dystrybucyjnych: `c3ef5d42acfe2e2d0ef7345926a71cb4ec86952f`. Do porównania zmian użyto zakresu `c3ef5d4..5dc248f`. Ten punkt bazowy miał już tożsamość MCP „Dawid”, dlatego porównanie **nie obejmuje wcześniejszego etapu nadania nazwy serwerowi**. URL repozytorium deklarowany w `package.json`: https://github.com/tkinder221-del/codexpro — lokalnej wartości `remote.origin.url` nie udało się odczytać przy bieżącej polityce narzędzia.
+
+Historia zmian: [CHANGELOG.md](CHANGELOG.md). Informacje o pochodzeniu i licencji: [LICENSE](LICENSE), [CONTRIBUTORS.md](CONTRIBUTORS.md). Własna dokumentacja bezpieczeństwa: [SECURITY_DAWID.md](SECURITY_DAWID.md).

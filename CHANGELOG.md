@@ -2,6 +2,39 @@
 
 ## Unreleased
 
+## 0.34.3 (2026-12-05)
+
+- Updated Dawid from the selected upstream CodexPro reliability/evidence hardening: introduced-secret protection, source evidence freshness, bounded image delivery and session observation/recovery support.
+- Updated transitive dependencies including cross-spawn 7.1.2 and minimatch 11.0.10; npm audit reports zero vulnerabilities.
+- Added regression checks for introduced secrets, source evidence and image delivery.
+- Added documentation-engine design, traceability, backlog and the initial bounded pagination core (not a complete documentation crawler).
+- Verified on Windows: release guard, TypeScript build, full smoke and stress suites, npm audit, release packing and isolated tarball installation.
+- Publication uses a GitHub Release tarball; the public npm name `dawid` is owned by a different maintainer and this project is not published to that registry name.
+
+
+### Przebudowa CodexPro → samodzielna dystrybucja Dawid 0.34.2 (21.11.2026)
+
+**Dla użytkownika — potwierdzone w źródłach:**
+
+- Powstała paczka npm `dawid` (wersja `0.34.2`) z trzema poleceniami: `dawid`, `dawid-mcp`, `dawid-mcp-http`; wpisy `bin` w `package.json` (commit `8e05494`).
+- Launcher `scripts/dawid.mjs` korzysta z `DAWID_*` i katalogu `%LOCALAPPDATA%\CodexPro-Dawid`. Domyślny port to `8799`, a katalog projektu jest wybierany według `--root`, `DAWID_ROOT`, `process.cwd()`; `--project` i `--allow-root` nadal działają (`src/config.ts`, `src/productRuntime.ts`, `scripts/dawid.mjs`; commit `5dc248f`).
+- Stan runtime, profile, Jobs, Goals, operacje, checkpointy i dzierżawy tuneli trafiają do katalogu Dawida zamiast domyślnego katalogu CodexPro (wyjątkiem są jawne override ścieżek). Zachowano format profili i obsługę zapisanego klucza pod `secrets/openai-runtime-key`, ale nie badano wartości ani ważności sekretów.
+- Usunięto generator `scripts/prepare-dawid.mjs` i adapter `scripts/dawid-env.mjs`; dodano natywny odczyt ustawień i pomocnicze launchery `scripts/dawid-pro-bundle.mjs` i `scripts/dawid-pro-apply.mjs`.
+- Dostosowano stronę `docs/index.html` i instalację. Historyczne dokumenty źródłowe zachowano w `docs/LEGACY_CODEXPRO_README.md` i `docs/legacy-index.html`. `scripts/release-pack.mjs` odrzuca w paczce stare launchery i pliki prywatne.
+
+**Wyniki odnotowane podczas przebudowy (historyczne, bez ponownego wykonania przy audycie dokumentacji):** `npm ci`, `npm run build`, `npm audit --audit-level=high` (0 podatności), `npm run smoke`, `npm run release:pack`, `npm run package:smoke` oraz testy `dawid-env-smoke`, `dawid-identity-smoke` i `dawid-lifecycle-smoke` raportowały PASS. Test kontraktów porównywał 84 nazwy i schematy MCP, a test procesów dwa katalogi robocze, równoległy CodexPro i instancje Dawida oraz bezpieczne `stop`.
+
+#### Techniczne zmiany niekompatybilne i ograniczenia
+
+- **Breaking changes:** nowe nazwy poleceń i paczki; serwer MCP przedstawia się jako „Dawid”; nowe `DAWID_*` zamiast `CODEXPRO_*` (poza fallbackiem `CODEXPRO_HOME`), nowy dom danych i domyślny port. Skrypty oraz integracje szukające starej nazwy serwera wymagają aktualizacji.
+- **Kontrakty zachowane:** nazwy i `inputSchema`/`outputSchema` narzędzi MCP według porównania testowego `scripts/dawid-identity-smoke.mjs`. Nie dowiedziono pełnej równoważności zachowania każdej operacji.
+- **Pozostałości:** istotna część kodu jest dziedziczona z CodexPro; m.in. `src/server.ts` i `src/packageIdentity.ts` nadal zawierają nazwy `CodexPro*`; istnieją wspólne nazwy niektórych plików w folderze projektu. Nie jest to pełne przepisanie silnika od zera.
+- **Ważna uwaga dotycząca archiwum:** `E:\workspace\dawid\dawid-0.34.2.tgz` istnieje (odczytano 2 853 771 B), ale ma datę wcześniejszą niż finalny commit źródeł. Zgodność tej paczki z `5dc248f` jest **niepotwierdzona**; potrzebne ponowne pakowanie i izolowana instalacja.
+- **Niezweryfikowane:** rzeczywisty lokalny `remote.origin.url` (polecenie niedostępne w bieżącym trybie narzędzia, chociaż `package.json` deklaruje repozytorium `tkinder221-del/codexpro`), połączenie MCP z ChatGPT na koncie docelowym i publikacja paczki w publicznym npm.
+- **Punkt bazowy:** `c3ef5d42acfe2e2d0ef7345926a71cb4ec86952f` → `8e0549429f4ce3c2657237f40bc30a8c654c78ae` → `5dc248f0f190041fc9ed88731d274a7eaafb1884`. Zestawienie `git diff --stat c3ef5d4 HEAD` wskazuje 43 pliki, 7590 linii dodanych i 1808 usuniętych. Bazowy commit już miał nazwę serwera MCP „Dawid”; ten zakres nie obejmuje wcześniejszego rebrandingu serwera.
+
+Więcej: [README.md](README.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/MIGRATION.md](docs/MIGRATION.md).
+
 - Postrelease `main` maintenance: updated CLI help to advertise v0.34.0 as the current stable archive rather than the previous v0.33.8 download.
 - Synchronized README, FAQ, feature overview, installation instructions, and Pages with the verified v0.34.0 public release.
 

@@ -14,8 +14,10 @@ const sentinel=path.join(originalHome,'owned-by-codexpro.txt');
 fs.writeFileSync(sentinel,'preserve-original\n');
 const cli=path.resolve('scripts/dawid.mjs');
 const baseCli=path.resolve('scripts/codexpro.mjs');
-const dawidEnv={...process.env,DAWID_HOME:home,DAWID_ALLOW_NO_HTTP_TOKEN:'1',CODEXPRO_ROOT:path.join(tmp,'unrelated-workspace')};
-const oldEnv={...process.env,CODEXPRO_HOME:originalHome,CODEXPRO_ALLOW_NO_HTTP_TOKEN:'1'};
+// Keep inherited integration-host DAWID_* settings out of isolated fixture runtimes.
+const cleanEnv=Object.fromEntries(Object.entries(process.env).filter(([key])=>!key.startsWith('DAWID_')&&!key.startsWith('CODEXPRO_')));
+const dawidEnv={...cleanEnv,DAWID_HOME:home,DAWID_ALLOW_NO_HTTP_TOKEN:'1',CODEXPRO_ROOT:path.join(tmp,'unrelated-workspace')};
+const oldEnv={...cleanEnv,CODEXPRO_HOME:originalHome,CODEXPRO_ALLOW_NO_HTTP_TOKEN:'1'};
 function run(argv,cwd,env=dawidEnv,command=cli){
   const result=spawnSync(process.execPath,[command,...argv],{cwd,env,encoding:'utf8',timeout:20000});
   assert.equal(result.status,0,'CLI failed: '+(result.stderr||result.stdout));

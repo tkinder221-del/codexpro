@@ -4,6 +4,39 @@ import path from "node:path";
 import type { Workspace } from "./guard.js";
 import type { CodexProConfig } from "./config.js";
 import { codexproInventory } from "./capabilitiesOps.js";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+
+const execFileAsync = promisify(execFile);
+export async function nativeCodexDiagnostics(configured: boolean) {
+  let version: string | null = null;
+  let installation = process.platform === "win32" ? "unknown" : "unsupported_platform";
+  let components: { node: boolean; repl: boolean; modules: boolean; manifest: boolean } | null = null;
+  if (process.platform === "win32") {
+    try {
+      const probe = '$p=Get-AppxPackage -Name OpenAI.Codex | Select-Object -First 1; if ($p) { $r=Join-Path $p.InstallLocation "app/resources/cua_node"; [pscustomobject]@{version=$p.Version.ToString();node=(Test-Path -LiteralPath (Join-Path $r "bin/node.exe") -PathType Leaf);repl=(Test-Path -LiteralPath (Join-Path $r "bin/node_repl.exe") -PathType Leaf);modules=(Test-Path -LiteralPath (Join-Path $r "bin/node_modules") -PathType Container);manifest=(Test-Path -LiteralPath (Join-Path $r "manifest.json") -PathType Leaf)} | ConvertTo-Json -Compress }';
+      const { stdout } = await execFileAsync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", probe], { timeout: 15000, maxBuffer: 4096, windowsHide: true });
+      if (!stdout.trim()) installation = "not_detected";
+      else {
+        const value = JSON.parse(stdout);
+        if (typeof value.version === "string" && /^\d+(?:\.\d+){3}$/.test(value.version)) {
+          version = value.version; installation = "installed";
+          if (["node", "repl", "modules", "manifest"].every(k => typeof value[k] === "boolean")) {
+            components = { node: value.node, repl: value.repl, modules: value.modules, manifest: value.manifest };
+          }
+        }
+      }
+    } catch { /* advisory probe; no raw output */ }
+  }
+  const readiness = !configured ? "not_configured" : !components ? "unknown" : Object.values(components).every(Boolean) ? "components_present" : "components_missing";
+  const next_actions: string[] = [];
+  if (installation === "not_detected") next_actions.push("check_codex_installation");
+  if (installation === "unknown") next_actions.push("retry_read_only_probe");
+  if (!configured) next_actions.push("review_mcp_configuration_in_codex");
+  if (readiness === "components_missing") next_actions.push("repair_codex_using_supported_installer");
+  if (readiness === "components_present") next_actions.push("verify_connection_in_authorized_host");
+  return { installation, version, components, readiness, next_actions, node_repl_configured: configured, connection: "not_verified", execution: "host_only" };
+}
 
 const SECRET = /(?:password|api[_-]?key|secret|token)\s*[:=]\s*\S+|-----BEGIN .*PRIVATE KEY-----|(?:sk-proj|ghp_|github_pat_)[a-z0-9_-]{12,}/i;
 function validate(text: string, max: number): string {
@@ -29,9 +62,12 @@ export async function integrationPlan(config:CodexProConfig,workspace:Workspace,
     const tokens=name.split(/[-_.\s]+/).filter(Boolean);
     const relevance=tokens.filter(t=>words.has(t)||[...words].some(w=>w.includes(t)&&t.length>=4)).length*4;
     const remembered=logs.filter(l=>l.outcome==="success"&&l.integrations.includes(server.name)&&[...words].some(w=>l.task.toLowerCase().includes(w))).length;
-    return {...server,score:relevance+Math.min(remembered,4)*2,previous_successes:remembered};
+    const nativeHint = server.name === "node_repl" && server.source === "user codex config" && /browser|computer use|node[_ -]?repl|chrome|przegląd|pulpit/iu.test(clean) ? 4 : 0;
+    return {...server,score:relevance+nativeHint+Math.min(remembered,4)*2,previous_successes:remembered};
   }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,8);
+  const nativeConfigured = inv.mcpServers.some(s => s.name === "node_repl" && s.source === "user codex config");
   return {task:clean,discovered_server_count:inv.mcpServers.length,recommended:matches,history_entries:logs.length,
+    native_codex: await nativeCodexDiagnostics(nativeConfigured),
     execution:"not_executed",guidance:"Only discovered MCP server names are suggested. A server name is not a connection or authorization. Use the host's separately connected plugin tools to execute steps, and record only verified outcomes. Do not forward credentials or cross-service private data without authorization."};
 }
 export async function integrationRecord(config:CodexProConfig,workspace:Workspace,task:string,integrations:string[],outcome:"success"|"partial"|"failure"){
