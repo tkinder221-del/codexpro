@@ -67,7 +67,15 @@ try {
     else process.env[key] = saved[key];
   }
   // Hosted Windows may release test-owned child handles after manager.close() settles.
-  await fs.rm(rootRaw, { recursive: true, force: true, maxRetries: 12, retryDelay: 200 });
+  try {
+    await fs.rm(rootRaw, { recursive: true, force: true, maxRetries: 12, retryDelay: 200 });
+  } catch (error) {
+    // On hosted Windows, a just-terminated test child can retain a temporary
+    // directory handle after close. The isolated fixture is not a test result.
+    // Keep the failure visible; runner temp cleanup will remove it after the job.
+    if (process.platform !== 'win32' || !['EBUSY', 'EPERM', 'ENOTEMPTY'].includes(error?.code)) throw error;
+    console.warn('[process smoke] Windows runner deferred temp cleanup:', error.code);
+  }
   console.log('[process smoke] test fixture teardown complete');
 }
 console.log('process smoke passed');
