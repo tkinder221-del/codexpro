@@ -71,6 +71,18 @@ dawid workspace-prepare --root "E:\\workspace\\MojProjekt" --apply
 
 Powstają tylko `.ai-bridge/workspace-workflow.md` i `.ai-bridge/workspace-guidance.json`; narzędzie nie nadpisuje istniejących plików. Jest to **inicjalizacja instrukcji**, a nie autonomiczny daemon wykonujący zadania: dalsza realizacja workflow korzysta z istniejących operacji MCP, Jobs i Goals oraz nadal podlega zasadom projektu, PathGuard, policy i zaufania. Zmiany aktywnego profilu, portu i tunelu nie są wykonywane.
 
+## Interaktywna pomoc MCP w ChatGPT
+
+Wywołaj narzędzie `help` z aplikacji **Dawid** (opcjonalnie podaj temat zadania). Panel wyświetla dostępne w danym trybie narzędzia z polskimi opisami i przykładowymi argumentami. Obsługuje:
+
+- wielokrotny wybór narzędzi checkboxami, zachowywany podczas filtrowania;
+- filtrowanie kategorii i wyszukiwanie tekstowe, zaznaczenie widocznych / wyczyszczenie;
+- gotowe zestawy: analiza projektu, poprawki i testy, Git, diagnostyka;
+- opis własnego zadania, podgląd/edycję instrukcji i kopiowanie jej do ChatGPT;
+- kopiowanie pojedynczych komend albo listy wybranych nazw narzędzi.
+
+Interfejs **nie wykonuje** zaznaczonych operacji i nie omija uprawnień MCP. Kopiowana instrukcja jest propozycją, a nie automatycznym workflow. Zmiana HTML widgetu jest widoczna po wdrożeniu nowego kodu serwera; nie aktualizuje działającego procesu ani nie wymaga jego przerywania podczas prac nad kodem.
+
 ## Podłączenie MCP do ChatGPT
 
 **Wariant A — tunel OpenAI (domyślny w launcherze):**

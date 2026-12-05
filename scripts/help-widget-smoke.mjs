@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict';
+import { helpWidgetHtml } from '../dist/helpWidget.js';
+
+const source = [...helpWidgetHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)?.[1];
+assert.ok(source, 'help widget script missing');
+const ids = ['count','search','task','groups','filters','recommend','prompt','visible-count','selected-count','copy-names','copy-prompt','feedback','select-visible','clear-selection','presets'];
+class FakeElement {
+  constructor(){this.value='';this.textContent='';this.innerHTML='';this.disabled=false;this.listeners=new Map();}
+  addEventListener(type,listener){this.listeners.set(type,listener);}
+  focus(){this.focused=true;}
+  select(){this.selected=true;}
+}
+const elements=new Map(ids.map(id=>[id,new FakeElement()]));
+const document={documentElement:{dataset:{}},getElementById(id){assert.ok(elements.has(id),'unknown widget element: '+id);return elements.get(id)},listeners:new Map(),addEventListener(type,fn){this.listeners.set(type,fn)}};
+const payload={structuredContent:{help_catalog:true,topic:'Znajdź błąd',recommended:['inspect_workspace'],entries:[
+  {name:'inspect_workspace',label:'Analizuj kod',description:'Analiza projektu',category:'Projekt',example:'{}'},
+  {name:'git_status',label:'Stan Git',description:'Odczytaj status',category:'Git',example:'{}'},
+  {name:'edit',label:'Edytuj',description:'Zmiana pliku',category:'Git',example:'{path:"a"}'},
+  {name:'bad',label:'<img src=x onerror=alert(1)>',description:'unsafe',category:'Git',example:'<script>'}
+]}};
+let copied='';let executed=0;const window={openai:{theme:'dark',toolOutput:payload,sendFollowUpMessage(){executed++}},listeners:new Map(),addEventListener(name,fn){this.listeners.set(name,fn)}};
+const navigator={clipboard:{async writeText(value){copied=value}}};
+new Function('window','document','navigator',source)(window,document,navigator);
+const get=id=>elements.get(id);
+assert.equal(document.documentElement.dataset.theme,'dark');
+assert.match(get('groups').innerHTML,/type="checkbox" data-tool="inspect_workspace"/);
+assert.ok(!get('groups').innerHTML.includes('<img src=x'));
+assert.match(get('groups').innerHTML,/&lt;img/);
+assert.equal(get('task').value,'Znajdź błąd');
+assert.match(get('filters').innerHTML,/Projekt/);
+get('groups').listeners.get('change')({target:{dataset:{tool:'inspect_workspace'},checked:true}});
+get('groups').listeners.get('change')({target:{dataset:{tool:'git_status'},checked:true}});
+assert.match(get('selected-count').textContent,/2 narzędzi/);
+assert.match(get('prompt').value,/inspect_workspace/);
+assert.match(get('prompt').value,/git_status/);
+get('search').value='git';get('search').listeners.get('input')();
+assert.match(get('selected-count').textContent,/2 narzędzi/);
+assert.doesNotMatch(get('groups').innerHTML,/data-tool="inspect_workspace"/);
+get('select-visible').listeners.get('click')();
+assert.match(get('selected-count').textContent,/4 narzędzi/);
+get('copy-names').listeners.get('click')();await new Promise(resolve=>setImmediate(resolve));
+assert.match(copied,/@Dawid inspect_workspace/);
+assert.match(copied,/@Dawid git_status/);
+get('filters').listeners.get('change')({target:{dataset:{category:'Git'},checked:false}});
+assert.doesNotMatch(get('groups').innerHTML,/data-tool="git_status"/);
+assert.match(get('selected-count').textContent,/4 narzędzi/);
+get('clear-selection').listeners.get('click')();
+assert.match(get('selected-count').textContent,/0 narzędzi/);
+assert.equal(get('copy-names').disabled,true);
+get('search').value='';get('search').listeners.get('input')();
+document.listeners.get('click')({target:{closest(){return {dataset:{preset:'analysis'},textContent:'Analiza projektu'}}}});
+assert.match(get('selected-count').textContent,/1 narzędzi/);
+assert.match(get('task').value,/Analiza projektu/);
+assert.equal(executed,0,'help widget must never invoke tools or send user messages automatically');
+console.log('Dawid help widget multi-select, filtering, presets, copy, escaping and non-execution passed');
