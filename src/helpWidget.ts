@@ -44,7 +44,7 @@ window.addEventListener('message',event=>{
   }
 });
 if(window.parent&&window.parent!==window){
-  window.parent.postMessage({jsonrpc:'2.0',id:initId,method:'ui/initialize',params:{protocolVersion:'2025-06-18',appInfo:{name:'dawid-help',version:'0.34.3'},capabilities:{}}},'*');
+  window.parent.postMessage({jsonrpc:'2.0',id:initId,method:'ui/initialize',params:{protocolVersion:'2026-01-26',appInfo:{name:'dawid-help',version:'0.34.3'},appCapabilities:{}}},'*');
 }
 window.addEventListener('openai:set_globals',event=>{theme();const d=event.detail?.globals||window.openai||{};apply(d.toolOutput||d.toolResult||d.toolResponseMetadata||d)});
 window.addEventListener('message',event=>{const d=event.data||{};if(d.type==='ui/notifications/tool-result'||d.method==='ui/notifications/tool-result')apply(d.params||d.data||d)});
