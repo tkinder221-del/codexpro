@@ -20,6 +20,11 @@ const elements=new Map(ids.map(id=>[id,new FakeElement()]));
 const document={documentElement:{dataset:{}},getElementById(id){assert.ok(elements.has(id),'unknown widget element: '+id);return elements.get(id)},listeners:new Map(),addEventListener(type,fn){this.listeners.set(type,fn)}};
 const payload={structuredContent:{help_catalog:true,topic:'Znajdź błąd',recommended:['inspect_workspace'],entries:[
   {name:'inspect_workspace',label:'Analizuj kod',description:'Analiza projektu',category:'Projekt',example:'{}'},
+  {name:'server_config',label:'Konfiguracja',description:'Odczyt',category:'System',example:'{}'},
+  {name:'effective_policy',label:'Polityka',description:'Odczyt',category:'System',example:'{}'},
+  {name:'skill_select',label:'Skills',description:'Wybór',category:'Wiedza',example:'{}'},
+  {name:'integration_plan',label:'Integracje',description:'Plan',category:'Wiedza',example:'{}'},
+  {name:'list_jobs',label:'Zadania',description:'Lista',category:'Procesy',example:'{}'},
   {name:'git_status',label:'Stan Git',description:'Odczytaj status',category:'Git',example:'{}'},
   {name:'edit',label:'Edytuj',description:'Zmiana pliku',category:'Git',example:'{path:"a"}'},
   {name:'bad',label:'<img src=x onerror=alert(1)>',description:'unsafe',category:'Git',example:'<script>'}
@@ -62,5 +67,11 @@ get('search').value='';get('search').listeners.get('input')();
 document.listeners.get('click')({target:{closest(){return {dataset:{preset:'analysis'},textContent:'Analiza projektu'}}}});
 assert.match(get('selected-count').textContent,/1 narzędzi/);
 assert.match(get('task').value,/Analiza projektu/);
+document.listeners.get('click')({target:{closest(){return {dataset:{preset:'plugins'},textContent:'Pluginy'}}}});
+assert.match(get('prompt').value,/Pluginy ChatGPT są obsługiwane przez hosta/);
+assert.match(get('prompt').value,/integration_plan/);
+document.listeners.get('click')({target:{closest(){return {dataset:{preset:'settings'},textContent:'Ustawienia'}}}});
+assert.match(get('prompt').value,/server_config/);
+assert.match(get('prompt').value,/Nie zmieniaj profili/);
 assert.equal(executed,0,'help widget must never invoke tools or send user messages automatically');
 console.log('Dawid help widget multi-select, filtering, presets, copy, escaping and non-execution passed');
