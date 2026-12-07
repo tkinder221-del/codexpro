@@ -57,6 +57,10 @@ function secretMatches(text: string): Array<SecretFinding & { value: string; rul
     let match: RegExpExecArray | null;
     while ((match = pattern.exec(text)) !== null) {
       if (isPlaceholderSecret(match[0])) continue;
+      // A template literal with JavaScript interpolation is computed at runtime,
+      // not a hard-coded credential. Only suppress a match when its ENTIRE value
+      // is interpolated; literal prefixes/suffixes may still contain secrets.
+      if (rule >= 5 && /^.*[=:]\s*`\$\{[^}]+\}`$/.test(match[0])) continue;
       findings.push({
         line: 1 + (text.slice(0, match.index).match(/\n/g)?.length ?? 0),
         category: categories[rule],
