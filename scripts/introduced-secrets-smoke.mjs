@@ -10,6 +10,11 @@ assert.deepEqual(introducedSecretFindings(old, old.replace('accessToken =', 'acc
 assert(introducedSecretFindings(old, old.replace('accessToken =','differentToken =')).length >= 1,
   'moving the value into a different credential field must still be rejected');
 
+// A fully computed JavaScript template value is not a hard-coded credential.
+const dynamicTemplate = 'const sessionToken = `'+ '${crypto.randomUUID()}' + '`;';
+const mixedTemplate = 'const sessionToken = `static-secret-' + '${crypto.randomUUID()}' + '`;';
+assert.deepEqual(introducedSecretFindings('', dynamicTemplate), []);
+assert.equal(introducedSecretFindings('', mixedTemplate).length, 1);
 const fakeTokenB = 'ghp_' + 'abcdefghijklmnopqrstuvwxyz012346';
 const newSecret = 'const accessToken = "' + fakeTokenB + '";\n';
 const introduced = introducedSecretFindings(old, old + newSecret);
